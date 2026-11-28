@@ -16,7 +16,8 @@ Rendere CUTX semplice e «incredibile» per fare un set di live coding. Valerio:
 ## Da fare
 1. Valerio risponde (in chat o nella pagina). Leggere: ArtifactData list, url sopra, collezione `risposte` (q01…q22). In chat gli ho chiesto q01. Partire da q01-q03: i suoi fastidi veri contano più dell'analisi.
 2. Discutere una domanda alla volta, scegliere la strada, scrivere il design (skill brainstorming), poi piano. Codice solo dopo il suo ok.
-3. Restano in coda: le 10 prove a mano col nano e l'X-Touch (docs/NOVITA-6.0.md).
+3. Più avanti: zampettio delle cimici nell'HACK e dispetti che distruggono invece di abbassare (memoria `cimice-zampettio`).
+4. Restano in coda: le 10 prove a mano col nano e l'X-Touch (docs/NOVITA-6.0.md).
 
 ## File toccati
 Solo .claude/ultimo.md. Nessun file dell'app.
