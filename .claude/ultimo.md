@@ -1,7 +1,7 @@
-# Ultimo stato - 24/11/2026
+# Ultimo stato - 28/11/2026
 
-1. Fatto: flag `--libretto=<cartella>` (`npm run libretto`): 29 schermate del libretto 0.6 in ~/Desktop/cutx-libretto/schermate-0.6/ + `elenco.md`. Codice in src/main/libretto.js, libretto-schermate.js, libretto-stash.js; riga in main.js (PER_PROVE, dati CUTX-libretto, stash pulito rifatto a ogni giro).
-2. Funziona: tutte e 29 (0 saltate), volume del Mac al 20% e rimesso (anche con SIGTERM); `CUTX_LIBRETTO_SOLO=01,07` ne rifà solo alcune. App non toccata fuori dal flag.
-3. Da sapere: 22-arpeggio e 23-mod mostrano i gruppi ancora spenti (non ci sono ancora); 26 ha slider blu di sistema (difetto dell'app); 02-barra a 1440 taglia «hydra» a destra; il «CH1 THUMP» non è un gruppo nel CUE (il beat ha la sua card).
-4. File toccati: src/main/{main,libretto,libretto-schermate,libretto-stash}.js, package.json, CLAUDE.md.
-5. Prossimo passo: Valerio guarda le schermate; poi le 10 prove a mano col nano e l'X-Touch (docs/NOVITA-6.0.md) e la versione dopo (docs/PROSSIMI.md).
+1. Fatto: analisi di fondo di CUTX 0.6 (solo ragionamento, zero codice). Documento «CUTX, la rotta»: https://claude.ai/artifact/7FCcq48TX8kSWAhx1Z5aR7 (7 nodi, idea «una cosa in mano», mappa controller, strade A/B/C, 22 domande; consigliata B).
+2. Funziona: le risposte di Valerio si salvano nella pagina: leggerle con ArtifactData list, collezione `risposte` (q01…q22). App provata muta e invisibile con dati di prova, volume del Mac mai toccato.
+3. Non fatto: niente prove coi controller veri né ascolto. Da confermare a mano: dopo il primo invio il GO LIVE grande risponde «scegli una clip» (visto con clic simulati). Le proposte sui controller rovesciano due regole di CANALI.md: decide Valerio.
+4. File toccati: solo .claude/ultimo.md.
+5. Prossimo passo: leggere le risposte e discuterle una alla volta (partire da q01-q03), poi scegliere la strada; solo dopo design scritto e piano. Nessun codice prima.
