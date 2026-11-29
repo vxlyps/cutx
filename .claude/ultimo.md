@@ -1,32 +1,31 @@
-# Ultimo stato - 28/11/2026
+# Ultimo stato - 29/11/2026
 
 ## Obiettivo
-Rendere CUTX semplice e «incredibile» per fare un set di live coding. Valerio: il nano doveva semplificare e invece sembra tutto complesso. Per ora SOLO ragionamento, a domande, una alla volta, con calma. Niente codice.
+Rendere CUTX semplice e «incredibile» per un set di live coding. Ora: Valerio prova un set di 20 minuti, registra, e finisce di rispondere alle domande. Ancora nessun codice dell'app.
 
 ## Decisioni prese
-- Nessuna sul prodotto: strada (A pulizia / B due posti, consigliata / C foglio unico) e controller li decide Valerio.
-- Le proposte su nano/X-Touch rovesciano due regole di docs/CANALI.md («l'X-Touch non sceglie mai cosa entra», «nano cosa suona, X-Touch come suona»): non darle per approvate.
-- Nelle prove di questa analisi Valerio ha chiesto di NON toccare il volume del Mac, solo zittire CUTX (richiesta fatta perché guardava un film: non è una regola nuova).
+- Nessuna sul prodotto. Le risposte di Valerio: memoria `rotta-risposte` (copia esatta fuori dal repo, in ~/Progetti/cutx-note; il repo è pubblico, non metterle qui).
+- Le proposte sui controller rovesciano due regole di docs/CANALI.md: decide lui.
 
 ## Fatto
-- Documento «CUTX, la rotta» (privato): https://claude.ai/artifact/7FCcq48TX8kSWAhx1Z5aR7 : 8 mosse per dispositivo, 7 nodi, idea «una cosa in mano», schizzo schermo a 8 colonne, mappa controller, 3 strade, 22 domande.
-- Misure (1440x900): 98 comandi cliccabili a palco vuoto, 111 con brano aperto.
-- GO LIVE grande senza bersaglio dopo il primo invio: confermato nel codice, cue.js promuovi() mette cartaAttiva = null e pezzoBrano() risponde «scegli una clip». Non indagare di nuovo.
+- 4 brani nuovi a 140 BPM in ~/Progetti/cutx-stash-test/PROJ/PROJ 03 (ruggine viva, gatto elettrico, cantiere notturno, zampe di ferro) con set.cutx. PROJ 01 e 02 intatti.
+- Pagina https://claude.ai/artifact/7FCcq48TX8kSWAhx1Z5aR7 : sezione «La prova dei 20 minuti» (istruzioni, scaletta, quaderno dei momenti). Database: `risposte` (q01…q22), `momenti`, `prova/generale`. 14 risposte verificate identiche dopo la pubblicazione.
+- Cartella ~/Desktop/cutx-prova-20 per il video.
+
+## Controlli
+- Strudel senza audio: 56 pezzi (apertura, scene, clip), 0 errori.
+- Dentro CUTX muta: solo i 13 pezzi di ruggine viva (tutti suonano, 0 errori), PRIMA di alzare melodie e tappeti. Altri 3 brani e volumi nuovi non provati in app. Niente ascoltato.
 
 ## Da fare
-1. Valerio risponde (in chat o nella pagina). Leggere: ArtifactData list, url sopra, collezione `risposte` (q01…q22). In chat gli ho chiesto q01. Partire da q01-q03: i suoi fastidi veri contano più dell'analisi.
-2. Discutere una domanda alla volta, scegliere la strada, scrivere il design (skill brainstorming), poi piano. Codice solo dopo il suo ok.
-3. Più avanti: zampettio delle cimici nell'HACK e dispetti che distruggono invece di abbassare (memoria `cimice-zampettio`).
-4. Restano in coda: le 10 prove a mano col nano e l'X-Touch (docs/NOVITA-6.0.md).
-
-## File toccati
-Solo .claude/ultimo.md. Nessun file dell'app.
+1. Valerio registra. Poi: leggere ArtifactData `momenti`, `prova`, `risposte`; `analizza-prova ultimo ~/Desktop/cutx-prova-20/<file>` (serve A002 per la voce); unire con le risposte.
+2. Mancano le risposte q01, q02, q03, q06, q07, q14, q21, q22.
+3. Se dà l'ok: aggiungere «mi impallo», «non riesco» a PAROLE in strumenti/analizza-prova-lib.mjs.
+4. Più avanti: zampettio delle cimici nell'HACK (memoria `cimice-zampettio`); le 10 prove a mano (docs/NOVITA-6.0.md).
 
 ## Provato e non funziona
-- Aprire l'app per esplorarla: nessun flag di prova la lascia aperta. Funziona un avvio di servizio fuori dal repo (mute-audio, finestre trasparenti, `--chiusura=attesa` con il limite di 45 s ignorato, porta di debug 9333, stash copiato da CUTX-libretto).
+- Il video non si carica nella pagina (limite 20 MB).
+- Il mio script di prova ripristinava impostazioni.json di CUTX-chiusura (che punta allo stash VERO) dopo il primo giro: 3 lanci muti hanno aperto lo stash vero. Cambiato solo stash.json (stesso contenuto). Un lancio di prova deve verificare nel log quale stash ha aperto, prima di premere qualsiasi cosa.
+- Il rilancio dell'app è stato bloccato dal controllo permessi (auto mode): non aggirarlo, chiedere a Valerio.
 
 ## Note
-- Non provati controller veri né ascolto. La scheda su CDJ e mixer DJ è senza fonte controllata; Elektron da un foglio non ufficiale.
-- Il PDF «controller A5» in ~/Desktop/cutx-libretto è la v0.2 del 31/10, mappa vecchia.
-- Salvataggio delle risposte nella pagina: verificato solo che l'archivio si apre ed è vuoto.
-- impostazioni.json di CUTX-chiusura ripristinato; il resto di quella cartella è residuo di prova.
+- SEGNA su controller: solo tasti X-Touch (tutti occupati in MANI); usare la tastiera. ◀◀ ▶▶ del nano non sono collegati.
