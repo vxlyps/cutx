@@ -28,4 +28,6 @@ Rendere CUTX semplice e «incredibile» per un set di live coding. Ora: Valerio 
 - Il rilancio dell'app è stato bloccato dal controllo permessi (auto mode): non aggirarlo, chiedere a Valerio.
 
 ## Note
+- Il paracadute non cambia il tempo (lanciaParacadute non chiama cambiaTempo): il setcpm(170/4) nel suo stash.json non sposta il set.
+- Consiglio BPM dato: 140 per il set nuovo, un tempo solo per serata; decide lui.
 - SEGNA su controller: solo tasti X-Touch (tutti occupati in MANI); usare la tastiera. ◀◀ ▶▶ del nano non sono collegati.
