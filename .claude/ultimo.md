@@ -28,7 +28,7 @@ Rendere CUTX semplice e «incredibile» per un set di live coding. Ora: Valerio 
 - Il rilancio dell'app è stato bloccato dal controllo permessi (auto mode): non aggirarlo, chiedere a Valerio.
 
 ## Note
-- 29/11: Valerio conferma 140 BPM. Ha detto «i brani vecchi teniamoli a 140»: da chiarire se vuole che quelli a 170 siano portati a 140 (non toccati senza sì). Pagina e cartella video aperte. Per la prova usare CUTX installata (registro in CUTX/prove, che `analizza-prova ultimo` cerca), non CUTX.command (dev).
+- 29/11: Valerio conferma 140 BPM. Ha detto «i brani vecchi teniamoli a 140»: da chiarire se vuole che quelli a 170 siano portati a 140 (non toccati senza sì). Pagina e cartella video aperte. Per la prova va bene CUTX.command (dev; i suoi suoni Strudel stanno su A002) o la CUTX installata: stesso stash, `analizza-prova ultimo` cerca in tutte le cartelle CUTX*/prove.
 - Il paracadute non cambia il tempo (lanciaParacadute non chiama cambiaTempo): il setcpm(170/4) nel suo stash.json non sposta il set.
 - Consiglio BPM dato: 140 per il set nuovo, un tempo solo per serata; decide lui.
 - SEGNA su controller: solo tasti X-Touch (tutti occupati in MANI); usare la tastiera. ◀◀ ▶▶ del nano non sono collegati.
