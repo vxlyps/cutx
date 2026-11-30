@@ -981,10 +981,12 @@ async function provaSerata({ finestre, scrivi }) {
     await scegli(0, 1); // intro di B
     await scegli(2, 1); // basso b
     await manopola(1, 0); // PURR su OUT
-    await tocca(CYCLE);
-    await tocca(CYCLE);
-    const entra4 = await js(`document.querySelector('[data-entra].on')?.dataset.entra`);
-    controlla('CYCLE due volte: «entra tra» 4', entra4 === '4', String(entra4));
+    const giroCycle = [];
+    for (let k = 0; k < 4; k++) {
+      await tocca(CYCLE);
+      giroCycle.push(await js(`document.querySelector('[data-entra].on')?.dataset.entra`));
+    }
+    controlla('CYCLE gira 4 → 8 → 1 → 2 → 4', giroCycle.join() === '8,1,2,4', giroCycle.join());
     await tocca(PLAY);
     await aspetta(0.6);
     // 7. STOP prima del confine: niente entra e niente rampa
@@ -5438,7 +5440,7 @@ async function provaOnda({ finestre, scrivi }) {
     const solo = (await live()).livelli ?? [];
     controlla('senza beat, una clip melodica da sola NON è batteria (resta con le note)', solo.length === 1 && solo[0].nome === 'basso' && solo[0].batteria === false, JSON.stringify(solo.map((x) => [x.nome, x.batteria])));
     controlla('e la sua card ha le note, nessuna onda, e il motore non manda picchi', !(await js(`${carta('basso')}.striscia.radice.classList.contains('onda')`)) && (await js('cutxProva.pila.onde.size')) === 0 && !(await js('cutxProva.pila.vuoleOnde()')), JSON.stringify(await js(`[${await js(`${carta('basso')}.striscia.radice.classList.contains('onda')`)}, cutxProva.pila.onde.size, cutxProva.pila.vuoleOnde()]`)));
-    await js(`cutxProva.cue.scegliSezione(0); document.getElementById('go-live').click()`);
+    await js(`cutxProva.cue.scegliSezione(0); cutxProva.scegliEntraTra(1); document.getElementById('go-live').click()`);
     await aspetta(3.5);
     const l = (await live()).livelli ?? [];
     controlla('nel live «colpi» (· drum) è batteria, «basso» no', l.find((x) => x.nome === 'colpi')?.batteria === true && l.find((x) => x.nome === 'basso')?.batteria === false, JSON.stringify(l.map((x) => [x.nome, x.batteria])));
