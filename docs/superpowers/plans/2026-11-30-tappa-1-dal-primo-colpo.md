@@ -27,13 +27,15 @@
 4. PLAY a live vuoto con tutti i pezzi in errore: l'uno non si sposta. → compito 2.
 5. `colpi.cutx` modificato a mano o con a capo Windows: si cambia solo la riga predefinita esatta. → compito 7.
 
-## Decisioni da confermare prima del codice
+## Decisioni di Valerio (30/11)
 
-1. **× della card del LIVE** (e ⇧⌘⌫): resta «a fine ciclo», non segue «entra tra» (oggi non lo segue).
-2. **NEXT armato:** nella riga del CH, dove poi compare il conto, solo `→ 9` (numero del contatore di frase).
-3. **Frase «parte: …» sotto il CUE:** oggi dice «tra N cicli», con la griglia non è più vero. Proposte: `parte: basso · sul 9` (consigliata, stessa numerazione di NEXT), `parte: basso · al prossimo 4`, `parte: basso · griglia 4`.
-4. **Impostazione «stop torna»:** resta; serve solo se la riga dello stop viene riscritta a mano.
-5. **Tasto CYCLE del nano:** da 4 va a 8 → 1 → 2 → 4. La luce è accesa quando non è 4.
+1. **× della card** (e ⇧⌘⌫): resta «a fine ciclo».
+2. **NEXT armato:** `→ 9`, senza parole.
+3. **Riga sotto il CUE:** forma a) con meno parole: `basso → 9` (stesso segno del NEXT; vale anche per «insieme al cambio di scena»). Beat: `BEAT · drop → 9`.
+4. **«stop torna»:** resta com'è (non era una domanda).
+5. **CYCLE del nano:** 4 → 8 → 1 → 2 → 4. **Luce sempre accesa; lampeggia quando il valore non è 4.**
+
+**Regola per tutti i testi della tappa:** interfaccia chiara e corta. Anche i testi di aiuto: una frase breve.
 
 ## Scostamento dalla spec
 
@@ -116,8 +118,8 @@ La spec dice «lo scatto di ⌘Z deve salvare `zero`». Nel codice di oggi ⌘Z 
 **Files:** Modify `src/renderer/canali.js:153`, `src/renderer/app.js` (`entraTra`, `entraTraUsato`, `scegliEntraTra`, `cosaParte`, `cycle` del nano, `cycle: entraTra > 1`), `src/renderer/index.html:129-132`, `src/renderer/testi/it.json` (`entra-1/2/4/8`, `cue.entraTra*`, riga 99 e 159), le frasi «a fine ciclo» scritte nel codice per mosse che ora seguono la griglia (`app.js:756`, `cue.js:623` e `:1060`, `set-vista.js:218`, `impostazioni-controller.js:209`; quelle toccate passano in `it.json`; la × delle card resta com'è), `test/canali.test.js:253`, `src/main/prova.js` (righe 572-576, 972, 5843-5849 e le attese che presumono 1).
 
 - [ ] **Passo 1:** aggiornare il test: `s.entraTra` parte da 4; `piuEntraTra` percorre 1·2·4·8 senza girare. In `prova.js`: «dopo il go live torna a 4».
-- [ ] **Passo 2:** `node --test test/canali.test.js` → FALLISCE.
-- [ ] **Passo 3:** una costante `ENTRA_TRA_BASE = 4` esportata da `canali.js`, usata ovunque oggi c'è 1 come valore di riposo. CYCLE del nano gira 4 → 8 → 1 → 2 → 4; luce accesa se `entraTra !== 4`; classe ambra `entra-dopo` se `!== 4`; l'avviso compare quando si cambia. Frase «parte: …» come scelta nella decisione 3, con il confine calcolato da `confineGriglia` sulla mappa (live vuoto: il prossimo ciclo). Testi di aiuto: «entra al primo multiplo di N della frase».
+- [ ] **Passo 2:** `node --test test/canali.test.js test/nano.test.js` → FALLISCE.
+- [ ] **Passo 3:** una costante `ENTRA_TRA_BASE = 4` esportata da `canali.js`, usata ovunque oggi c'è 1 come valore di riposo. CYCLE del nano gira 4 → 8 → 1 → 2 → 4; luce sempre accesa, lampeggiante se `entraTra !== 4` (in `nano.js` riusare il lampeggio che c'è già; questo supera «luce accesa quando è diverso da 4» della spec; aggiornare `test/nano.test.js`); classe ambra `entra-dopo` se `!== 4`; l'avviso compare quando si cambia. La riga sotto il CUE diventa `{cosa} → {numero}` (decisione 3), senza «parte:», con il confine calcolato da `confineGriglia` sulla mappa (live vuoto: il prossimo ciclo). Testi di aiuto: «Entra sulla griglia da N.»
 - [ ] **Passo 4:** `node --test test/*.test.js`; `npm run prova:parte -- brani,entrata,beat,passaggio,colpi,controller,cue-controller,annulla,set`. Dove una prova presume il lancio al ciclo dopo, sceglie 1 prima del go live; i controlli non si allentano. In caso di guasti sparsi: build fresca e `ps` prima di giudicare.
 - [ ] **Passo 5:** commit «Tappa 1: «entra tra» parte da 4». Niente push: si passa al compito 6.
 

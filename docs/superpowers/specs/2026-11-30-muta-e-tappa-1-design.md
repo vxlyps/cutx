@@ -97,7 +97,7 @@ Il pattern di una clip non viene riportato al suo inizio quando entra: segue i c
    - La base compilata resta non ancorata: così non si sposta due volte.
 5. **Cose che non si ancorano:** paracadute (entra su un quarto: ancorarlo sposterebbe l'uno della battuta), livelli temporanei dei colpi (`subito`), anteprima Ableton (ha già la sua), SYNTH e DRUM.
 6. **CUE.** L'anteprima di scene e clip (anche con S dal nano) si ancora all'ultimo multiplo di 4 dall'uno del live e tiene quell'ancora finché si modifica la stessa clip; cambiando clip o scena si ricalcola. Si sente subito, e per giri da 1, 2, 4 cicli la fase è quella del lancio sulla griglia da 4 (provato). Se i cursori di SYNTH o DRUM leggono la stessa anteprima, devono restare allineati.
-7. **«Entra tra»** parte da 4 e dopo ogni lancio torna a 4. La luce CYCLE è accesa quando è diverso da 4. I messaggi si adeguano.
+7. **«Entra tra»** parte da 4 e dopo ogni lancio torna a 4. La luce CYCLE è sempre accesa e lampeggia quando è diverso da 4 (deciso il 30/11). I messaggi si adeguano.
 8. **NEXT armato** mostra dove entrerà, con la stessa numerazione del contatore di frase già a schermo. Nessun testo nuovo.
 9. **Colpo «stop · tutto»** tolto dai predefiniti. Il tasto **resta vuoto** (ha scritto STOP sopra: un tasto vuoto è il più sicuro; si rivede con i tasti bassi nella tappa 2). Gli altri tasti **non si spostano**: serve un posto vuoto in `colpi.cutx`. Approvato anche cambiare quella riga nei `colpi.cutx` già esistenti, insieme al codice: toglierla prima sposterebbe i tasti che seguono.
 10. La transizione tra canzoni di oggi (sweep, cut) resta fino alla tappa 4.
