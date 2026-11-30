@@ -3104,6 +3104,12 @@ async function provaColpi({ finestre, scrivi }) {
   controlla('il drop entra da solo, esatto sul quarto ciclo, e la salita si ferma lì', drop?.da === r.da + 4 && Math.abs(suoi[0]?.[1] - (r.da + 4)) < 1e-6 && eventi.filter((e) => e[0] === r.livello).every((e) => e[1] < r.da + 4 - 1e-6), JSON.stringify([r.da, drop?.da, suoi[0]]));
   controlla('il drop eredita l\'effetto messo sulla salita mentre suonava', drop?.coda.join() === '.lpf(900)', JSON.stringify(drop?.coda));
 
+  // la salita riscritta dalla sua card tiene il drop dov'era
+  r = await suonaSalita();
+  const riscritta = await lancia({ tipo: 'entra', ch: 0, nome: 'beat', provenienza: 'prova ◆1', scritto: true, cicli: 1, unico: true, codice: 's("sine*16").gain(.0001)' });
+  await aspetta(0.5);
+  controlla('riscritta la salita dalla card, il drop resta sul suo ciclo', (await delBeat()).find((x) => x.id === riscritta.livello)?.poi?.da === r.da + 4, JSON.stringify((await delBeat()).map((x) => [x.id, x.poi])));
+
   // STOP trattiene
   r = await suonaSalita();
   await js('cutxProva.stopNano()');

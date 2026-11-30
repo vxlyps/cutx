@@ -582,7 +582,10 @@ function applicaEntra({ codice, nome, provenienza, ch = null, drum, cicli = 1, s
   for (const vecchio of livelli) {
     if (vecchio.nome !== l.nome || (vecchio.ch ?? null) !== l.ch || vecchio.a <= da) continue;
     // la stessa salita riscritta non sposta il drop; ogni altra scena mandata a mano lo annulla (vince il gesto)
-    if (vecchio.poi && l.poi && vecchio.beat?.base === beat?.base && vecchio.beat?.indice === beat?.indice && da < vecchio.poi.da) l.poi.da = vecchio.poi.da;
+    if (vecchio.poi && da < vecchio.poi.da) {
+      if (!beat) l.poi = vecchio.poi; // riscritta dalla sua card: il messaggio non parla di scene
+      else if (l.poi && vecchio.beat?.base === beat.base && vecchio.beat?.indice === beat.indice) l.poi.da = vecchio.poi.da;
+    }
     vecchio.poi = null;
     // un cambio già in attesa (non è ancora entrato) viene sostituito dal nuovo: non suona mai, e il nuovo prende il suo posto
     if (vecchio.da >= da) {
