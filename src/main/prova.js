@@ -3100,6 +3100,11 @@ async function provaZero({ finestre, scrivi }) {
   // ogni nota è quella che il giro, partito da `zero` e rallentato di `lento`, ha in quel punto
   const inFase = (note, zero, lento = 1) => note.length > 0 && note.every(([c, n]) => n === SEQ[mod(Math.floor((c - zero) / lento + 1e-6), 4)]);
   const racconta = (...x) => JSON.stringify(x);
+  // solo il live: la cuffia continua a suonare
+  const daCapoLive = async () => {
+    await manda({ tipo: 'ferma' });
+    await aspetta(0.5);
+  };
   const daCapo = async () => {
     await js('cutxProva.fermaTutto()');
     await aspetta(0.5);
@@ -3227,7 +3232,7 @@ async function provaZero({ finestre, scrivi }) {
   await aspettaCiclo(guardata.da + 1.5);
   const zG = (await livello(guardata.livello))?.zero;
   // legge la nota accesa a metà di quattro cicli diversi: [ciclo, quella scritta in verde, quella che suona]
-  const accese = async (finestra, selettore) => {
+  const accese = async (finestra, selettore, z = zG) => {
     const viste = new Map();
     for (let i = 0; i < 200 && viste.size < 4; i++) {
       const c1 = (await live()).ciclo;
@@ -3236,7 +3241,7 @@ async function provaZero({ finestre, scrivi }) {
       if (Math.floor(c1) === Math.floor(c2) && mod(c1, 1) > 0.2 && mod(c2, 1) < 0.8) viste.set(Math.floor(c1), (testo ?? '').split(',').filter((t) => SEQ.includes(t)).join());
       await aspetta(0.07);
     }
-    return [...viste].map(([c, testo]) => [c, testo, SEQ[mod(c - zG, 4)]]);
+    return [...viste].map(([c, testo]) => [c, testo, SEQ[mod(c - z, 4)]]);
   };
   const giuste = (v) => v.length === 4 && v.every((x) => x[1] === x[2]);
   let viste = await accese(finestre.uscita, '#scorri pre.codice .nota');
@@ -3270,6 +3275,77 @@ async function provaZero({ finestre, scrivi }) {
   controlla('live rinato: ogni livello torna con la sua fase', prima?.join() === '1,2' && poi?.join() === '1,2', racconta(prima, poi));
   await manda({ tipo: 'master', volume: 0 }); // il motore è nuovo
   await js(`document.querySelector('#vista-live [data-vista="canali"]')?.click()`);
+
+  // --- il CUE si ancora come il live: in cuffia si sente la stessa fase che andrà in LIVE ---
+  await daCapo();
+  const cuffia = () => chiedi(finestre.cuffia, 'globalThis.cutxStato?.()');
+  const inCuffia = async (codice, etichetta) => {
+    await js(`cutxProva.valuta('cuffia', ${JSON.stringify(codice)}, ${JSON.stringify(etichetta)})`);
+    await aspetta(0.5);
+    return cuffia();
+  };
+  const noteCuffia = async (n = 4) => {
+    const da = Math.ceil((await cuffia()).ciclo + 0.2);
+    await chiedi(finestre.cuffia, 'cutxRegistro(true)');
+    await aspettaChe(async () => (await cuffia()).ciclo >= da + n + 0.3, 40);
+    return (await chiedi(finestre.cuffia, 'cutxRegistro(false)')).filter((e) => e[1] >= da - 1e-6 && e[1] < da + n - 1e-6 && e[3] !== null).map((e) => [e[1], e[3]]);
+  };
+  const frase = (c, u) => u + Math.floor((c - u) / 4) * 4;
+  const clip = { nome: 'clip', provenienza: 'brano ◇ clip', ancora: true };
+  await entra({ nome: 'base', codice: BEAT });
+  await finoA(2);
+  uno = (await live()).ancoraFrase;
+  let c = await finoA(2);
+  let h = await inCuffia(SALITA, clip);
+  const z1 = h.zero;
+  controlla('anteprima in cuffia: ancorata all\'ultimo giro da 4 della frase', z1 === frase(c, uno), racconta(c, uno, z1));
+  await aspetta(4.5);
+  h = await inCuffia(`${SALITA}.pan(.5)`, clip);
+  controlla('stessa clip modificata: la fase in cuffia non cambia, anche dopo più di 4 cicli', Number.isFinite(z1) && h.zero === z1, racconta(z1, h.zero));
+  c = await finoA(1);
+  h = await inCuffia(SALITA, { ...clip, provenienza: 'brano ◇ altra' });
+  controlla('altra clip o scena in cuffia: la fase si ricalcola', h.zero === frase(c, uno) && h.zero !== z1, racconta(z1, c, uno, h.zero));
+
+  // quello che si sente in cuffia è quello che si sentirà lanciando con 4
+  const zC = h.zero;
+  let sentito = await noteCuffia();
+  await finoA(1);
+  const lanciata = await entra({ nome: 'clip', codice: SALITA, cicli: 4 });
+  note = await suona(lanciata.livello, lanciata.da, lanciata.da + 4);
+  controlla('CUE = LIVE: la stessa nota nello stesso punto della frase', inFase(sentito, zC) && inFase(note, lanciata.da) && mod(lanciata.da - zC, 4) === 0, racconta(zC, lanciata.da, sentito, note));
+
+  await daCapo();
+  await finoA(1);
+  const rinato = await entra({ nome: 'clip', codice: SALITA, cicli: 4 });
+  await aspettaCiclo(rinato.da + 1.5);
+  h = await cuffia();
+  const unoNuovo = (await live()).ancoraFrase;
+  // la cuffia riprende a suonare per questa parte: daCapo l'ha fermata
+  h = await inCuffia(SALITA, clip);
+  await finoA(1);
+  await daCapoLive();
+  const dopoVuoto = await entra({ nome: 'altro', codice: BEAT, cicli: 4 });
+  await aspettaCiclo(dopoVuoto.da + 1.5);
+  h = await cuffia();
+  const unoDopo = (await live()).ancoraFrase;
+  sentito = await noteCuffia();
+  controlla('uno nuovo nel live: la cuffia si riallinea da sola', unoDopo === dopoVuoto.da && mod(h.zero - unoDopo, 4) === 0 && inFase(sentito, h.zero), racconta(unoNuovo, unoDopo, h.zero, sentito));
+
+  h = await inCuffia('s("sine*2").gain(.0001)', { nome: 'synth · prova', provenienza: 'synth' });
+  controlla('SYNTH in cuffia: nessuna ancora', h.zero === 0, racconta(h.zero));
+
+  // la strada vera dell'interfaccia (⌘↵ e tasto «cuffia»), con le note accese nel CUE
+  await js('cutxProva.fermaTutto()');
+  await entra({ nome: 'base', codice: BEAT });
+  await js(`cutxProva.cue.cambiaModo('libero'); cutxProva.scriviCue(${JSON.stringify(SALITA)})`);
+  uno = (await live()).ancoraFrase;
+  c = await finoA(1);
+  await js('cutxProva.provaInCuffia()');
+  await aspetta(0.6);
+  h = await cuffia();
+  const zI = h.zero;
+  const verdi = await accese(finestre.controllo, '.colonna.cue .cm-nota-cuffia', zI);
+  controlla('dal CUE: la cuffia è ancorata e la nota accesa è quella che suona', zI === frase(c, uno) && giuste(verdi), racconta(c, uno, zI, verdi));
 
   await js('cutxProva.fermaTutto()');
   await manda({ tipo: 'master', volume: 1 });
@@ -5065,7 +5141,12 @@ async function provaSynth({ finestre, scrivi }) {
   controlla('la clip è nel brano del CUE', !!(await js(`!!${vai}`)));
   await js(`${vai}.click()`);
   // la clip entra a fine frase: si aspetta che ci sia (dipende da dove cade il click nella frase), non un tempo fisso
-  for (let k = 0; k < 40 && !((await liveStato())?.livelli ?? []).some((l) => l.codice?.includes('@synth')); k++) await aspetta(0.5);
+  const suonaSynth = async () => {
+    const s = await liveStato();
+    return (s?.livelli ?? []).some((l) => l.codice?.includes('@synth') && (l.da ?? 0) <= s.ciclo);
+  };
+  const quandoSynth = await liveStato().then((s) => [s?.ciclo, s?.livelli?.find((l) => l.codice?.includes('@synth'))?.da]);
+  for (let k = 0; k < 40 && !(await suonaSynth()); k++) await aspetta(0.5);
   await aspetta(1);
   await js(`cutxProva.motori.live.manda({ tipo: 'master', volume: 0.1 })`);
   await aspetta(0.8);
@@ -5086,8 +5167,8 @@ async function provaSynth({ finestre, scrivi }) {
   await aspetta(0.5);
   controlla('⌘Z riprende la clip', (await js(`cutxProva.cue.slot.attivo.modello.sezioni.length`)) === nPrima);
   controlla('la clip del synth è live', !!livelloSynth);
-  controlla('e non è quasi muta: col volume generale a 0,1 il picco è udibile', picco > 0.01, `picco ${picco.toFixed(4)}`);
-  scrivi(`(picco della clip del synth con volume generale 0,1: ${picco.toFixed(4)})`);
+  controlla('e non è quasi muta: col volume generale a 0,1 il picco è udibile', picco > 0.01, `picco ${picco.toFixed(4)} · [ciclo al go live, ciclo d'entrata] ${JSON.stringify(quandoSynth)}`);
+  scrivi(`(picco della clip del synth con volume generale 0,1: ${picco.toFixed(4)} · al go live [ciclo, entrata] ${JSON.stringify(quandoSynth)})`);
   await js('cutxProva.fermaTutto()');
   await js(`cutxProva.synth.carica({ A: cutxProva.synthIniziale(), B: null, lato: 'A', nome: 'synth' }); window.cutx.salvaPreferenze({ synthUltimo: null })`);
   try {

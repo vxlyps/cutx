@@ -31,7 +31,7 @@ import { suoniNuovi } from './suoni-nuovi.js';
 import { caricaSuoniStrudel } from './suoni-strudel.js';
 import { annulla, filtroEntra, filtroEsce, programma, taglia } from './dissolvenza.js';
 import { chiEsce } from './transizioni.js';
-import { ancora, confineGriglia, liveVuoto, spostaScivolate, zeroDaFase, zeroDi } from './ancora.js';
+import { ancora, confineGriglia, liveVuoto, spostaScivolate, ultimoSullaFrase, zeroDaFase, zeroDi } from './ancora.js';
 import { N_CH_MIXER, applicaMessaggioCh, chNeutro, guadagnoLivello } from './mixer.js';
 import { guasto, sicuro } from './guasto.js';
 
@@ -162,6 +162,17 @@ let mix = 0; // cuffia: 0 = solo la prova; il mix col live arriva in fase 4 (fad
 // Cuffia: una prova sola. Live: una pila di livelli, ognuno con la sua finestra di cicli.
 let prova = { codice: '', nome: null, provenienza: null };
 let anteprimaId = 0; // per fermare da soli solo l'anteprima che sta ancora suonando
+// Cuffia: la clip ancorata che si sta provando (ancora.js), { chiave, zero, pattern } col pattern compilato; null = niente ancora.
+let ancorata = null;
+const zeroCuffia = () => (rip.mappa ? ultimoSullaFrase(rip.cicloAl(ac.currentTime), mappaLive?.ancoraFrase ?? 0) : 0);
+// L'uno del live è rinato: la clip in cuffia si rimette in fase con la frase nuova.
+function riallineaCuffia() {
+  if (!ancorata) return;
+  ancorata.zero = zeroCuffia();
+  if (!prova.codice) return; // la cuffia è ferma: non si fa ripartire niente
+  prova.zero = ancorata.zero;
+  rip.pattern = ancora(ancorata.pattern, ancorata.zero);
+}
 let livelli = []; // { id, nome, provenienza, codice, pattern, da, a, richiesto, volume, muto }
 let prossimoLivello = 1;
 
@@ -275,8 +286,12 @@ async function valuta(codice, etichetta = {}) {
         prova = { codice: '', nome: null, provenienza: null };
         rip.pattern = silence;
       }, (Math.max(cicli / cps, audioS) + 0.5) * 1000);
-    } else rip.pattern = c.pattern;
-    prova = { codice, nome: etichetta.nome ?? null, provenienza: etichetta.provenienza ?? null, anteprima: !!etichetta.anteprima };
+    }
+    // La stessa clip tiene la sua fase anche se la modifico; un'altra clip (o scena) riparte dall'ultimo giro da 4.
+    const chiave = etichetta.ancora ? `${etichetta.nome}\n${etichetta.provenienza}` : null;
+    ancorata = chiave === null ? null : { chiave, zero: ancorata?.chiave === chiave ? ancorata.zero : zeroCuffia(), pattern: c.pattern };
+    if (!etichetta.anteprima) rip.pattern = ancora(c.pattern, ancorata?.zero ?? 0);
+    prova = { codice, nome: etichetta.nome ?? null, provenienza: etichetta.provenienza ?? null, anteprima: !!etichetta.anteprima, ancora: !!ancorata, zero: ancorata?.zero ?? 0 };
     return null;
   }
   // Live, subito: un livello solo al posto di tutti (test di sfasamento, prova automatica).
@@ -1263,6 +1278,8 @@ function stato() {
     nome: LIVE ? (ultimo?.nome ?? null) : prova.nome,
     provenienza: LIVE ? (ultimo?.provenienza ?? null) : prova.provenienza,
     livelli: LIVE ? livelli.map(descrivi) : undefined,
+    ancora: LIVE ? undefined : !!prova.ancora, // la cuffia: la prova è ancorata, e da quale ciclo (serve alle note accese nel CUE)
+    zero: LIVE ? undefined : prova.zero ?? 0,
     mixer: LIVE ? mixer.map((c) => ({ ...c })) : undefined, // dopo un crash dell'interfaccia lo riprende da qui
     ricostruzioni,
     globali: [...globali.values()],
@@ -1536,9 +1553,12 @@ async function ricevi(da, m) {
       return;
     }
     // dal live alla cuffia
-    case 'mappa':
+    case 'mappa': {
+      const unoRinato = !!mappaLive && m.ancoraFrase !== mappaLive.ancoraFrase;
       mappaLive = m;
+      if (unoRinato) riallineaCuffia();
       return;
+    }
     case 'livelli-live':
       livelliLive = m.livelli;
       return;

@@ -283,7 +283,7 @@ function provaPezzo(p) {
   if (p.errore) return cue.avviso(p.errore);
   precarica(p.codice); // quello che provo in cuffia sto per mandarlo: il live carica già i suoi campioni
   dovaCuffia = p.dove ? { ...p.dove, inizio: p.inizio } : null;
-  return manda(cuffia, p.codice, { nome: p.nome, provenienza: p.provenienza }, { ch: chDelPezzo(p), volumeClip: p.volume }); // la cuffia sente il volume della clip × quello del CH
+  return manda(cuffia, p.codice, { nome: p.nome, provenienza: p.provenienza, ancora: true }, { ch: chDelPezzo(p), volumeClip: p.volume }); // la cuffia sente il volume della clip × quello del CH
 }
 
 // Le note che suonano in cuffia, in bianco nel CUE: solo finché quelle righe non sono cambiate.
@@ -296,7 +296,7 @@ function evidenziaCuffia(ciclo) {
     const corpo = codice.slice(d.inizio);
     if (d.editor.codice.slice(d.base, d.base + corpo.length) === corpo) {
       const scarto = d.base - d.inizio;
-      for (const [a, b] of attivi(codice, ciclo)) if (a >= d.inizio) intervalli.push([a + scarto, b + scarto]);
+      for (const [a, b] of attivi(codice, ciclo, cuffia.stato.zero ?? 0)) if (a >= d.inizio) intervalli.push([a + scarto, b + scarto]);
     }
   }
   for (const e of cue.editors()) e.evidenzia(e === d?.editor ? intervalli : []);
@@ -1648,7 +1648,7 @@ function riprendi() {
   ripreso = true;
   statoCanali.leggiMixer(live.stato.mixer); // volume e muto dei CH come li ha tenuti il motore
   const c = cuffia.stato;
-  pezzoCuffia = c.codice ? { codice: c.codice, etichetta: { nome: c.nome, provenienza: c.provenienza } } : null;
+  pezzoCuffia = c.codice ? { codice: c.codice, etichetta: { nome: c.nome, provenienza: c.provenienza, ancora: !!c.ancora } } : null;
   cuffiaUdibile = c.udibile ?? true;
   if (live.stato.eco) {
     inTest = true;
