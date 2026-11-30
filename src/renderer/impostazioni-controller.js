@@ -147,7 +147,7 @@ export class PaginaController {
     for (const e of c.colpi.errori) elenco.append(crea('p', 'ctl-errore', `colpi.cutx riga ${e.riga}: ${e.errore} — ${e.testo}`));
     const ricarica = crea('button', 'key', 'ricarica colpi.cutx');
     ricarica.onclick = () => c.azioni.ricaricaColpi?.();
-    colpi.replaceChildren(griglia, stop, elenco, ricarica);
+    colpi.replaceChildren(griglia, elenco, ricarica);
 
     const luci = $('ctl-luci');
     const stampa = crea('span', 'lbl', this.stato);
