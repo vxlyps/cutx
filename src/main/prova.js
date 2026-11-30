@@ -3347,6 +3347,26 @@ async function provaZero({ finestre, scrivi }) {
   const verdi = await accese(finestre.controllo, '.colonna.cue .cm-nota-cuffia', zI);
   controlla('dal CUE: la cuffia è ancorata e la nota accesa è quella che suona', zI === frase(c, uno) && giuste(verdi), racconta(c, uno, zI, verdi));
 
+  // --- NEXT armato dice su quale numero della frase entra ---
+  await js('cutxProva.fermaTutto()');
+  await js(`document.querySelector('#vista-live [data-vista="canali"]')?.click()`);
+  await js(`cutxProva.cue.apriModello('armato.cutx', ${JSON.stringify('// @brano armato\n// @bpm 240\n// @sezione basso · bass\nnote("c2").s("sine").gain(.0001)\n')}); cutxProva.cue.cambiaModo('brano')`);
+  await aspetta(1.5);
+  const conti = () => js(`[...document.querySelectorAll('#canali-griglia .ch-conto')].map((e) => e.textContent).filter(Boolean)`);
+  const prima5 = await conti();
+  await js(`[...document.querySelectorAll('#canali-griglia .ch-chip')].find((c) => c.textContent.includes('basso'))?.click()`);
+  await aspetta(0.8);
+  const aVuoto = await conti();
+  controlla('NEXT armato a live vuoto: «→ 1»; prima di armare la riga è vuota', prima5.length === 0 && aVuoto.join() === '→ 1', racconta(prima5, aVuoto));
+  await entra({ nome: 'base', codice: BEAT });
+  await finoA(1);
+  await aspetta(0.6);
+  const conBase = await conti();
+  const n5 = Number(conBase[0]?.match(/^→ (\d+)$/)?.[1]);
+  s2 = await live();
+  const contatore = mod(Math.floor(s2.ciclo) - s2.ancoraFrase, 16) + 1;
+  controlla('NEXT armato col live che suona: il numero del prossimo giro da 4', conBase.length === 1 && mod(n5 - 1, 4) === 0 && mod(n5 - contatore, 16) <= 4, racconta(conBase, contatore));
+
   await js('cutxProva.fermaTutto()');
   await manda({ tipo: 'master', volume: 1 });
   return ok;

@@ -19,8 +19,10 @@ export class Griglia {
   }
 
   // vista = StatoCanali.vista(); ciclo = il ciclo di adesso (per il conto alla rovescia)
-  aggiorna(vista, ciclo) {
+  // `dove`: il numero della frase su cui entrerebbe adesso un lancio (lo dice chi conosce il tempo del live), o null.
+  aggiorna(vista, ciclo, dove = null) {
     this.ciclo = ciclo;
+    this.dove = dove;
     const firma = JSON.stringify(vista.map((v) => [v.nome, v.tipi, v.alternative.map((a) => a.id), v.suona?.id, v.next?.id, v.attesa?.tipo, v.attesa?.alt?.id, v.azioneR, v.inCuffia, v.mute, v.vecchia, v.avvisi, v.luci]));
     const trascino = this.el.contains(document.activeElement) && document.activeElement.type === 'range';
     if (firma !== this.firma && !trascino) {
@@ -44,7 +46,7 @@ export class Griglia {
       r.tacca.hidden = !sganciato;
       r.tacca.style.left = `${v.fader.vero * 100}%`;
       r.fader.title = sganciato ? 'fader non agganciato: portalo sulla tacca' : '';
-      r.conto.textContent = v.attesa ? `${v.attesa.tipo === 'go' ? 'entra' : 'esce'}${resta !== null ? ` tra ${resta}` : '…'}` : '';
+      r.conto.textContent = v.attesa ? `${v.attesa.tipo === 'go' ? 'entra' : 'esce'}${resta !== null ? ` tra ${resta}` : '…'}` : v.armato && this.dove !== null ? `→ ${this.dove}` : '';
     });
   }
 

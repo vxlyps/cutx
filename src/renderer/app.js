@@ -1328,7 +1328,7 @@ function aggiornaCanali() {
   impostaBranoCanali();
   statoCanali.sincronizza(livelliLive.map((l) => ({ ...l, ch: chDelLivello(l) })), cicloAdesso());
   const vista = statoCanali.vista();
-  griglia.aggiorna(vista, mappa ? cicloAdesso() : null);
+  griglia.aggiorna(vista, mappa ? cicloAdesso() : null, doveEntra());
   nano.mostra(vista, { cycle: entraTra !== ENTRA_TRA_BASE, rec: !!synth.rec, stop: paracaduteAperto });
   cue.mostraVolumiCh(vista);
   cue.segnaNext(new Set(vista.filter((v) => v.armato && v.next).map((v) => v.next.id)), new Set(vista.filter((v) => v.suona).map((v) => v.suona.id)));
