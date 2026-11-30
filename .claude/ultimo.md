@@ -1,5 +1,5 @@
-# Ultimo stato - 30/11/2026 (risposta A arrivata; B da chiudere, mancano 3 righe incollate)
-Fatto: A = muta «a specchio» (opzione 1); vuole in futuro più controllo: consigliato niente interruttore, il controllo passa dalle scelte canale per canale (OUT; «tieni com'è» da definire nel progetto).
-Va: direzione approvata. Non va: nell'ultimo messaggio 3 righe incollate non sono arrivate; B non chiuso (idea «Empty», ma VUOTO è già un tasto dell'X-Touch). Muta non calcolata né sentita; app invariata.
-File: .claude/ultimo.md; fuori repo ~/Progetti/cutx-note/round-finale/risposte-muta/DECISIONI-30-11.md e ~/Progetti/cutx-note/fonti.
-Prossimo: 3 righe mancanti + nome B + filosofia -> calcoli Strudel muta (PROJ 01 in sola lettura) -> docs/superpowers/specs/ (corto + tappa 1: clip dall'inizio) -> suo ok -> writing-plans -> tappa 1.
+# Ultimo stato - 30/11/2026 (progetto scritto, aspetto l'ok e l'ascolto del provino)
+Fatto: A = muta a specchio, spazio a mano = NEW, filosofia approvata (da pubblicare dopo tappe 3-4). Documento: docs/superpowers/specs/2026-11-30-muta-e-tappa-1-design.md. Calcoli e provino in ~/Progetti/cutx-note/spec-muta/ (calcoli.mjs, ancora.mjs, provino/1-ruggine-gatto.txt, 2-brano1-brano2.txt).
+Va (solo calcoli, no audio): GIRO 112/112, batteria mai sovrapposta, la muta non aggiunge scontri. Non va/non provato: suono, congelamento, canale «lascia com'è», tempo; brano 1-3 senza tipo; provino mai aperto nell'app. App invariata.
+File: documento, .claude/ultimo.md.
+Prossimo: suo ok al documento + esito ascolto (battito, giro, durata) + ok a togliere «stop · tutto» dal suo colpi.cutx -> superpowers:writing-plans per la sola tappa 1 -> codice (Claude, non Codex).

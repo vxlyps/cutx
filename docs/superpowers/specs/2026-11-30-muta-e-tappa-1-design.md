@@ -10,6 +10,8 @@ CUTX suona canzoni originali scritte in codice, preparate a casa e trasformate d
 
 Non è un CDJ col codice. Questo documento supera «usata come un CDJ» (CLAUDE.md) e l'ordine dei lavori di `docs/DIREZIONE.md` (da aggiornare quando questo è approvato).
 
+**Filosofia:** il testo è approvato e sta nelle note fuori dal repository (`DECISIONI-30-11.md`). Si pubblica solo quando le sue righe 3 e 4 sono vere nell'app (tappe 3 e 4); fino ad allora anche il README resta com'è.
+
 **Non obiettivi:** AI dal vivo; menù di transizioni; automatismi non avviati a mano; colori nuovi o frasi di spiegazione sullo schermo.
 **Fallimento anche se «funziona»:** il live salta; il proiettore mostra una cosa e se ne sente un'altra; per cambiare canzone bisogna usare la tastiera.
 **Vincoli:** pacchetti Strudel non modificati; verde solo per il live; prove con volume giù e dati a parte; progetti e file di chi suona in sola lettura.
@@ -17,11 +19,11 @@ Non è un CDJ col codice. Questo documento supera «usata come un CDJ» (CLAUDE.
 ## A2. Tappe (ognuna finisce con qualcosa che si suona)
 0. **Provino della muta** (usa e getta, niente app): ascolto prima di costruire. Se suona male, si corregge qui.
 1. **Dal primo colpo** (parte B).
-2. **Drop e mani:** la salita prepara il drop; R1 lo anticipa, STOP lo trattiene; si può fare tutto a mano. Tasti bassi (provvisori): SALE, ECO, VUOTO, MEZZO, ROLL, 6 da decidere, PULISCI CH, PULISCI TUTTO. Scegliendo un canale da un controller, l'altro e il mixer a schermo lo evidenziano. Effetti X-Touch e fader del nano agganciati ai canali, tutto leggibile.
-3. **Proiettore vero:** il codice preparato si scrive «a tempo» (a pezzetti sui sedicesimi, senza cursore); quello scritto a mano lettera per lettera col cursore. Prova per ogni riga: se la cancello e il suono non cambia, non si mostra. Spazio per scrivere a mano: si chiama **NEW**, sta in CH8.
+2. **Drop e mani:** la salita prepara il drop; R1 lo anticipa, STOP lo trattiene; si può fare tutto a mano. Tasti bassi (provvisori): SALE, ECO, VUOTO, MEZZO, ROLL, 6 da decidere, PULISCI CH, PULISCI TUTTO. Per il tasto 6 tre proposte, da scegliere all'inizio della tappa (finché lo tieni): **FIATO** via i bassi, tornano al rilascio; **STRINGI** il filtro si chiude; **DOPPIO** velocità doppia. Il nome di ogni tasto va nel manuale. Scegliendo un canale da un controller, l'altro e il mixer a schermo lo evidenziano. Effetti X-Touch e fader del nano agganciati ai canali, tutto leggibile.
+3. **Proiettore vero:** il codice preparato si scrive «a tempo» (a pezzetti sui sedicesimi, senza cursore); quello scritto a mano lettera per lettera col cursore. Prova per ogni riga: se la cancello e il suono non cambia, non si mostra. Si può modificare a mano sia ciò che suona sia ciò che è in attesa. La dissolvenza è codice vero, leggibile; il fader non si proietta. Lo spazio per scrivere da zero si chiama **NEW** e sta in CH8.
 4. **La muta** (A3). Qui si tolgono i filtri nascosti del cambio di oggi e del paracadute.
-5. **Apertura** del set, una sola, scritta davanti al pubblico. Testo fantasma per esercitarsi, spegnibile dalle impostazioni.
-6. **Cimice e HACK:** livelli su ⏩ ⏪ senza crescita da sola, disturba già nell'apertura; HACK in tre passi (morsi, brandelli con zampettio, nero), senza fischio. Regole e caso, nessuna AI.
+5. **Apertura** del set, una sola, scritta davanti al pubblico. Testo fantasma per esercitarsi: si spegne dalle impostazioni e resta anche nella versione pubblica.
+6. **Cimice e HACK:** livelli su ⏩ ⏪ senza crescita da sola, disturba già nell'apertura; HACK in quattro passi: morsi, brandelli, zampette, nero. Senza fischio. Regole e caso, nessuna AI.
 
 ## A3. La muta
 
@@ -78,8 +80,11 @@ Il pattern di una clip non viene riportato al suo inizio quando entra: segue i c
 - **Un'unica origine per canzone, senza ripartenza:** le parti restano sempre allineate, ma una clip lanciata a metà del suo giro parte a metà: il guasto resta.
 
 ### Comportamento
-1. **Griglia.** Con «entra tra N» il punto d'ingresso è il primo multiplo di N, contato dall'uno della frase (`ancoraFrase`), non ancora programmato. Vale per entrate, uscite, PLAY di gruppo e cambi scena. A live vuoto si entra subito al prossimo confine, e lì nasce l'uno.
-2. **Ripartenza.** Un lancio nuovo ha `zero` = punto d'ingresso.
+1. **Griglia.** Con «entra tra N» il punto d'ingresso è il primo multiplo di N, contato dall'uno della frase (`ancoraFrase`), non ancora programmato. Vale per lanci, uscite, PLAY di gruppo, cambi scena e nuovo go live dal CUE.
+   - **Le modifiche dal vivo non aspettano:** modifica sul posto, ⌘Z e NEW restano al ciclo dopo (o al battito, per i cambi di ritmo), come oggi. Mai sulla griglia da 4.
+   - Un testo nuovo scritto a mano, entrando al ciclo dopo, ha `zero` = ultimo multiplo di 4 dall'uno: entra subito ed è in fase (decisione di Claude).
+   - **Live vuoto** (all'inizio, dopo ⌘. o dopo aver tolto tutto): il lancio entra al prossimo ciclo e **lì rinasce l'uno** (decisione di Claude; oggi l'uno si fissa solo la prima volta, `inizioSet` resta com'è). L'anteprima in cuffia si riallinea. Prima del primo lancio il CUE usa l'uno della mappa del tempo.
+2. **Ripartenza.** Un lancio nuovo o un cambio scena ha `zero` = punto d'ingresso.
 3. **La fase non cambia** quando il livello entrante sostituisce uno **che sta suonando**, con stesso canale, stesso nome e stessa canzone (per il beat: anche stessa scena): modifica dal vivo, nuovo go live della stessa clip, ripristino con ⌘Z (lo scatto deve salvare `zero`), ritorno dal paracadute, ripristino del guardiano. Un livello in attesa, mai suonato, non passa il suo `zero`. Scena diversa, clip di un'altra canzone con lo stesso nome o lancio dopo un'uscita: ripartono.
 4. **Ordine (trappola provata).** Prima gli effetti, poi l'ancora: `ancora(globali(coda(base)), zero)`.
    - Al contrario, MEZZO e DOPPIO partono dal punto sbagliato (basso `f1 f1 db2 eb2` al ciclo 37: `.late(37).slow(2)` parte da db2 con buchi).
@@ -100,7 +105,7 @@ Il pattern di una clip non viene riportato al suo inizio quando entra: segue i c
 - Si aspetta di più: da 1 a 4 cicli (a 140 BPM, fino a 6,9 s).
 
 ### Prove
-- Test puri (`node --test`): griglia, anche subito dopo «frase da capo»; il caso del ciclo 37; MEZZO, DOPPIO, INDIETRO, scivolata e cambio sul battito con ancora; quando `zero` si eredita e quando no.
+- Test puri (`node --test`): griglia, anche subito dopo «frase da capo» e a live svuotato; una modifica non aspetta la griglia; MEZZO premuto a `zero+10` e lasciato a `zero+14` (dopo il rilascio gli eventi sono identici a quelli della clip mai toccata); il caso del ciclo 37; MEZZO, DOPPIO, INDIETRO, scivolata e cambio sul battito con ancora; quando `zero` si eredita e quando no.
 - `npm run prova:parte` sulle parti tempo, brani e quelle toccate; robustezza perché cambiano i motori. Volume al 20%, master a zero, dati `CUTX-prova`.
 - A orecchio: salita e drop di ruggine lanciati in un punto qualsiasi; MEZZO premuto e lasciato; modifica di un basso mentre suona; stessa clip in CUE e poi in LIVE.
 
