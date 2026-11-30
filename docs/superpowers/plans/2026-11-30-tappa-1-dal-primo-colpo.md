@@ -34,6 +34,7 @@
 3. **Riga sotto il CUE:** forma a) con meno parole: `basso → 9` (stesso segno del NEXT; vale anche per «insieme al cambio di scena»). Beat: `BEAT · drop → 9`.
 4. **«stop torna»:** resta com'è (non era una domanda).
 5. **CYCLE del nano:** 4 → 8 → 1 → 2 → 4. **Luce sempre accesa; lampeggia quando il valore non è 4.**
+6. **Restano in fase:** il rilancio di una clip mentre esce in sfumata, e il rilancio di A mentre un'altra clip dello stesso CH aspetta di prenderne il posto.
 
 **Regola per tutti i testi della tappa:** interfaccia chiara e corta. Anche i testi di aiuto: una frase breve.
 
