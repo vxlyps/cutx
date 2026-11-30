@@ -2334,6 +2334,7 @@ navigator.mediaDevices.addEventListener('devicechange', aggiornaElenchi);
 
 // Per la prova automatica di robustezza (npm run prova) e le foto della postazione.
 globalThis.cutxProva = {
+  stopNano: () => stopNano(),
   richiestaLive: (m) => live.richiesta(m),
   canaliFader: (ch, v) => eseguiCanali([...statoCanali.fader(ch, 1), ...statoCanali.fader(ch, v)]), // come il fader del nano: prima in cima (si aggancia), poi dove dico
   canaliSlider: (ch, v) => eseguiCanali(statoCanali.sliderSchermo(ch, v)),

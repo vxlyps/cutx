@@ -2953,16 +2953,17 @@ async function provaColpi({ finestre, scrivi }) {
   await js(`cutxProva.fermaTutto(); cutxProva.controllerMidi.modo = 'MC'; cutxProva.controllerMidi.pagina = 'A'; cutxProva.controllerMidi.porta.ingresso = { state: 'connected', name: 'X-TOUCH MINI' }; cutxProva.controllerMidi.cambiato()`);
   await js(`cutxProva.motori.live.manda({ tipo: 'tempo', bpm: 120 })`); // niente livello di partenza: il beat è il primo che entra
   await aspetta(1);
-  const entra = (nome, codice) => js(`cutxProva.motori.live.richiesta(${JSON.stringify({ tipo: 'entra', codice, nome, provenienza: 'prova', cicli: 1, scritto: true })})`);
-  const beat = await entra('beat', 's("sine*16").gain(.0001)');
-  const pezzo = await entra('pezzo', 's("sine*8").gain(.0001)');
+  const entra = (nome, codice, ch) => js(`cutxProva.motori.live.richiesta(${JSON.stringify({ tipo: 'entra', codice, nome, ch, provenienza: 'prova', cicli: 1, scritto: true })})`);
+  const beat = await entra('beat', 's("sine*16").gain(.0001)', 0);
+  const pezzo = await entra('pezzo', 's("sine*8").gain(.0001)', 1);
   await aspetta(3);
   const nomi = await js(`cutxProva.controllerMidi.colpi.colpi.map((c) => c?.nome ?? '-').join()`);
-  controlla('colpi.cutx caricato dallo stash: sette colpi nell\'ordine dei tasti, il sesto posto vuoto', nomi === 'roll,spezza,mezzo,doppio,indietro,-,sale,eco', nomi);
-  await midi(0x90, await js('cutxProva.controllerMidi.tab.tasti[13]'), 127);
-  await aspetta(0.6);
-  controlla('tasto 6: non fa niente (nessuna riga globale, nessun taglio)', (await live()).globali.length === 0 && (await live()).tagliato === false);
-  await midi(0x90, await js('cutxProva.controllerMidi.tab.tasti[13]'), 0);
+  controlla('colpi.cutx dello stash: gli otto tasti nell\'ordine nuovo', nomi === 'sale,eco,vuoto,mezzo,roll,fiato,pulisci ch,pulisci tutto', nomi);
+  // per il resto della prova una fila mia, che ha anche «doppio» e «indietro»
+  const fila = ['roll · beat · .ply({2,4,8})', 'indietro · beat · .rev()', 'mezzo · beat · .slow(2)', 'doppio · beat · .fast(2)', 'vuoto · ritmo · .gain(0)', 'pulisci tutto · pulisci · tutto',
+    's', 'eco · tutto · .delay(.7).delayfeedback(.6)'];
+  fila[6] = 'sale · livello · s("white*16").decay(.12).sustain(0) · .hpf({400,900,2000,4500,9000}).gain({.08,.12,.16,.2,.26})';
+  await js(`cutxProva.controllerMidi.colpi.carica(${JSON.stringify(fila.join('\n'))})`);
 
   // doppio sul beat: la riga .fast(2) entra sul battito, il ritmo raddoppia; al rilascio torna a tempo
   const sulla16 = (c) => Math.abs(c * 16 - Math.round(c * 16)) < 1e-6;
@@ -3010,25 +3011,35 @@ async function provaColpi({ finestre, scrivi }) {
   await aspetta(1.2);
   await js('cutxProva.pila.seleziona(null)'); // esc: niente selezionato → i colpi tornano sul beat
 
-  // lo stop non è più fra i predefiniti: chi lo riscrive nel suo file deve ritrovarlo com'era (qui si carica solo in memoria)
-  await js(`window.cutx.leggiColpi().then((t) => cutxProva.controllerMidi.colpi.carica(t.replace(/^-$/m, 'stop · tutto · .gain(0)')))`);
-  // stop: una riga globale su tutto (all(x => x.gain(0))), a tempo; rilascio a tempo
-  const stop = await tastoColpo('stop');
-  await chiedi(finestre.live, 'cutxRegistro(true)');
-  await midi(0x90, stop, 127);
+  // vuoto: tacciono i canali drum e bass, subito, con la riga che si vede; al rilascio tornano sull'1
+  const vuoto = await tastoColpo('vuoto');
+  await midi(0x90, vuoto, 127);
   await aspetta(0.15);
-  controlla('«stop» taglia SUBITO (entro 150 ms, senza aspettare la griglia)', (await live()).tagliato === true);
-  await aspetta(1.85);
-  const fermi = (await chiedi(finestre.live, 'cutxRegistro(false)')).filter((e) => e[4] === 0);
-  controlla('«stop»: riga globale all(x => x.gain(0)) visibile, e tutto va a gain 0', (await live()).globali.includes('all(x => x.gain(0))') && fermi.length > 6 && /all\(x => x\.gain\(0\)\)/.test(await js(`document.getElementById('globali').textContent`)), JSON.stringify((await live()).globali));
+  controlla('«vuoto» taglia SUBITO (entro 150 ms)', (await live()).tagliato === true);
+  await aspetta(1);
   await chiedi(finestre.live, 'cutxRegistro(true)');
-  await midi(0x90, stop, 0);
+  await aspetta(2);
+  const fermi = await chiedi(finestre.live, 'cutxRegistro(false)');
+  controlla('«vuoto»: la batteria va a gain 0, il canale delle tastiere continua', fermi.some((e) => e[0] === beat.livello) && fermi.filter((e) => e[0] === beat.livello).every((e) => e[4] === 0) && fermi.some((e) => e[0] === pezzo.livello && e[4] !== 0), JSON.stringify(fermi.slice(0, 6)));
+  controlla('«vuoto»: la riga si vede a schermo e dice per chi vale', /all\(x => x\.gain\(0\)\) \/\/ drum e bass/.test(await js(`document.getElementById('globali').textContent`)));
+  await chiedi(finestre.live, 'cutxRegistro(true)');
+  await midi(0x90, vuoto, 0);
   await aspetta(3.2);
-  const ripartiti = (await chiedi(finestre.live, 'cutxRegistro(false)')).filter((e) => e[0] === beat.livello && e[4] !== 0);
-  controlla('rilasciato: il taglio si toglie all\'1 (non più tagliato dopo la battuta)', (await live()).tagliato === false);
-  controlla('rilasciato: la riga sparisce', (await live()).globali.length === 0 && (await js(`document.getElementById('globali').hidden`)) === true);
-  const primo = ripartiti[0];
-  controlla('lo stop torna sull\'1 della battuta (il primo evento che riparte cade su un ciclo intero)', !!primo && Math.abs(primo[1] - Math.round(primo[1])) < 1e-6, JSON.stringify(primo));
+  const primo = (await chiedi(finestre.live, 'cutxRegistro(false)')).find((e) => e[0] === beat.livello && e[4] !== 0);
+  controlla('«vuoto» torna sull\'1 della battuta, e la riga sparisce', !!primo && Math.abs(primo[1] - Math.round(primo[1])) < 1e-6 && (await live()).tagliato === false && (await live()).globali.length === 0, JSON.stringify(primo));
+
+  // pulisci tutto: un tocco toglie le code, ⌘Z le rimette
+  await js(`cutxProva.motori.live.manda({ tipo: 'coda', livello: ${beat.livello}, imposta: ['.lpf(900)'] }); cutxProva.motori.live.manda({ tipo: 'coda', livello: ${pezzo.livello}, imposta: ['.room(.5)'] })`);
+  await aspetta(0.8);
+  const code = async () => (await attivi()).filter((l) => [beat.livello, pezzo.livello].includes(l.id)).map((l) => l.coda.join()).join('|');
+  const pulisci = await tastoColpo('pulisci tutto');
+  await midi(0x90, pulisci, 127);
+  await midi(0x90, pulisci, 0);
+  await aspetta(0.8);
+  controlla('«pulisci tutto»: le code se ne vanno con un tocco', (await code()) === '|', await code());
+  await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', metaKey: true, bubbles: true }))`);
+  await aspetta(0.8);
+  controlla('un ⌘Z solo le rimette tutte', (await code()) === '.lpf(900)|.room(.5)', await code());
 
   // sale: un livello di rumore con il passa-alto che sale, visibile come codice
   const sale = await tastoColpo('sale');
@@ -3067,6 +3078,64 @@ async function provaColpi({ finestre, scrivi }) {
   await midi(0x90, tastoParacadute, 0);
   await aspetta(2.5);
   controlla('paracadute dal tasto: tenuto un secondo parte (livello «paracadute» in arrivo/attivo)', (await live()).livelli.some((l) => l.nome === 'paracadute'), JSON.stringify((await live()).livelli.map((l) => l.nome)));
+  // --- il drop: la salita lo prepara ---
+  const scene = ['salita', 'drop'].map((n) => ({ nome: n, codice: `s("sine*${n === 'drop' ? 4 : 8}").gain(.0001)`, inizio: 0, poi: n === 'salita' ? 'drop 4' : undefined }));
+  const salita = () => ({ tipo: 'entra', ch: 0, nome: 'beat', provenienza: 'prova ◆1', scritto: true, cicli: 1, unico: true, beat: { base: 'prova', indice: 0, scene }, codice: scene[0].codice, inizio: 0,
+    poi: { dopo: 4, msg: { tipo: 'entra', auto: true, ch: 0, nome: 'beat', provenienza: 'prova ◆2', unico: true, beat: { base: 'prova', indice: 1, scene }, codice: scene[1].codice, inizio: 0, dissolvenza: { cicli: 0 } } } });
+  const lancia = (m) => js(`cutxProva.motori.live.richiesta(${JSON.stringify(m)})`);
+  const delBeat = async () => (await live()).livelli.filter((l) => l.nome === 'beat');
+  const suonaSalita = async () => {
+    await js('cutxProva.fermaTutto()');
+    await aspetta(0.6);
+    const r = await lancia(salita());
+    await aspettaChe(async () => (await live()).ciclo >= r.da + 0.2, 20);
+    return r;
+  };
+  let r = await suonaSalita();
+  let l = (await delBeat()).find((x) => x.id === r.livello);
+  controlla('mandata la salita, il drop è in programma 4 cicli dopo e la salita resta un livello normale', l?.a === null && l.poi?.da === r.da + 4 && (await delBeat()).length === 1, JSON.stringify(l?.poi));
+  controlla('NEXT di CH1 mostra il drop in arrivo e il tasto dice ORA', (await aspettaChe(async () => (await js(`document.querySelector('.ch-go')?.textContent`)) === 'ORA', 5)), await js(`document.querySelector('.ch-go')?.textContent`));
+  await js(`cutxProva.motori.live.manda({ tipo: 'coda', livello: ${r.livello}, imposta: ['.lpf(900)'] })`);
+  await chiedi(finestre.live, 'cutxRegistro(true)');
+  await aspettaChe(async () => (await live()).ciclo >= r.da + 5.2, 30);
+  const eventi = await chiedi(finestre.live, 'cutxRegistro(false)');
+  const drop = (await delBeat()).find((x) => x.a === null);
+  const suoi = eventi.filter((e) => e[0] === drop?.id);
+  controlla('il drop entra da solo, esatto sul quarto ciclo, e la salita si ferma lì', drop?.da === r.da + 4 && Math.abs(suoi[0]?.[1] - (r.da + 4)) < 1e-6 && eventi.filter((e) => e[0] === r.livello).every((e) => e[1] < r.da + 4 - 1e-6), JSON.stringify([r.da, drop?.da, suoi[0]]));
+  controlla('il drop eredita l\'effetto messo sulla salita mentre suonava', drop?.coda.join() === '.lpf(900)', JSON.stringify(drop?.coda));
+
+  // STOP trattiene
+  r = await suonaSalita();
+  await js('cutxProva.stopNano()');
+  await aspetta(0.6);
+  await aspettaChe(async () => (await live()).ciclo >= r.da + 5, 30);
+  controlla('STOP trattiene il drop: la salita continua oltre il conto', (await delBeat()).length === 1 && (await delBeat())[0].id === r.livello && (await delBeat())[0].poi === null && (await delBeat())[0].a === null, JSON.stringify(await delBeat()));
+
+  // R lo anticipa alla prossima battuta
+  r = await suonaSalita();
+  const chiesto = (await live()).ciclo;
+  await lancia({ tipo: 'anticipa-drop', ch: 0 });
+  await aspettaChe(async () => (await delBeat()).some((x) => x.id !== r.livello && x.a === null), 20);
+  const presto = (await delBeat()).find((x) => x.a === null);
+  controlla('R lo anticipa: entra sulla battuta intera dopo, prima del conto', !!presto && presto.da < r.da + 4 && presto.da >= chiesto && Number.isInteger(Math.round((presto.da - r.da) * 1e6) / 1e6), JSON.stringify([r.da, chiesto, presto?.da]));
+
+  // VUOTO lasciato un attimo prima del drop: il drop, nato col taglio ancora chiuso, si sente
+  r = await suonaSalita();
+  await aspettaChe(async () => (await live()).ciclo >= r.da + 3.1, 30);
+  await midi(0x90, vuoto, 127);
+  await aspettaChe(async () => (await live()).ciclo >= r.da + 3.7, 30);
+  await midi(0x90, vuoto, 0);
+  await aspettaChe(async () => (await live()).ciclo >= r.da + 5, 30);
+  const dopoVuoto = (await delBeat()).find((x) => x.a === null);
+  const apertura = await chiedi(finestre.live, `globalThis.cutxTaglio?.(${dopoVuoto?.id})`);
+  controlla('VUOTO lasciato prima dell\'1: il drop entra aperto', apertura > 0.99 && !dopoVuoto.coda.length && (await live()).globali.length === 0, String(apertura));
+
+  // un'altra scena mandata a mano annulla il drop automatico; OUT pure
+  r = await suonaSalita();
+  await js(`cutxProva.motori.live.manda({ tipo: 'togli', livello: ${r.livello}, dissolvenza: { cicli: 0 } })`);
+  await aspettaChe(async () => (await live()).ciclo >= r.da + 5, 30);
+  controlla('uscita la salita, il drop non entra', (await delBeat()).length === 0, JSON.stringify(await delBeat()));
+
   await js('cutxProva.fermaTutto()');
   return ok;
 }

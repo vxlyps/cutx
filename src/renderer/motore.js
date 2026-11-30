@@ -930,6 +930,9 @@ function applicaGuadagni() {
     g.gain.gain.setTargetAtTime(guadagnoLivello(l, chDi(l), rompi), ac.currentTime, SFUMATA_S); // volume della clip × del CH × break
   }
 }
+// per le prove: quanto è aperto il taglio di un livello
+globalThis.cutxTaglio = (id) => guadagni.get(id)?.taglio.gain.value ?? null;
+
 // Il VUOTO come su un mixer, solo sui canali `ch`. giù: i GainNode di taglio vanno a zero in pochi ms; su: tornano a uno al ciclo `ciclo` (o subito).
 function tagliaCanali(giu, ch, ciclo = null) {
   const ora = ac.currentTime;
