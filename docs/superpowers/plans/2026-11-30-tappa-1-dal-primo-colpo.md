@@ -16,7 +16,7 @@
 - Pacchetti Strudel non modificati. Verde solo per il live. Parole dell'interfaccia in `src/renderer/testi/it.json`, nessun testo nuovo oltre a quelli approvati.
 - Prima di ogni prova che avvia l'app: volume salvato, `osascript -e 'set volume output volume 20'`, master del live a zero, dati `CUTX-prova`; alla fine volume rimesso, anche se la prova fallisce.
 - Un commit per compito, messaggio in italiano. A fine passo: push, `.claude/ultimo.md` e fermata.
-- **I compiti 2, 3 e 4 sono un passo solo** (una sola fermata, push solo dopo il 4). Con l'ancora ma «entra tra» ancora a 1, una clip da 4 lanciata al ciclo 38 starebbe sfasata di 2 rispetto a una lanciata al 36: `main` suonerebbe peggio di oggi.
+- **I compiti 2, 3, 4 e 6 sono un passo solo**, in quest'ordine: una sola fermata, push solo dopo il 6. Prima di allora `main` suonerebbe peggio di oggi: con «entra tra» ancora a 1 le clip lunghe si sfaserebbero tra loro, e finché il CUE non si ancora, in cuffia si sentirebbe una fase diversa da quella del live. Il compito 5 (solo schermo) viene dopo, da solo.
 - Fuori da questa tappa: sweep/cut restano; paracadute, livelli temporanei (`subito`), anteprima Ableton, SYNTH e DRUM non si ancorano.
 
 ## Review Focus
@@ -119,7 +119,7 @@ La spec dice «lo scatto di ⌘Z deve salvare `zero`». Nel codice di oggi ⌘Z 
 - [ ] **Passo 2:** `node --test test/canali.test.js` → FALLISCE.
 - [ ] **Passo 3:** una costante `ENTRA_TRA_BASE = 4` esportata da `canali.js`, usata ovunque oggi c'è 1 come valore di riposo. CYCLE del nano gira 4 → 8 → 1 → 2 → 4; luce accesa se `entraTra !== 4`; classe ambra `entra-dopo` se `!== 4`; l'avviso compare quando si cambia. Frase «parte: …» come scelta nella decisione 3, con il confine calcolato da `confineGriglia` sulla mappa (live vuoto: il prossimo ciclo). Testi di aiuto: «entra al primo multiplo di N della frase».
 - [ ] **Passo 4:** `node --test test/*.test.js`; `npm run prova:parte -- brani,entrata,beat,passaggio,colpi,controller,cue-controller,annulla,set`. Dove una prova presume il lancio al ciclo dopo, sceglie 1 prima del go live; i controlli non si allentano. In caso di guasti sparsi: build fresca e `ps` prima di giudicare.
-- [ ] **Passo 5:** commit «Tappa 1: «entra tra» parte da 4», push dei compiti 2–4, `ultimo.md`, fermata.
+- [ ] **Passo 5:** commit «Tappa 1: «entra tra» parte da 4». Niente push: si passa al compito 6.
 
 ### Compito 5: NEXT armato mostra dove entrerà
 
@@ -143,7 +143,7 @@ La spec dice «lo scatto di ⌘Z deve salvare `zero`». Nel codice di oggi ⌘Z 
 - [ ] **Passo 2:** `npm run prova:parte -- zero` → FALLISCE.
 - [ ] **Passo 3:** nel ramo cuffia, con `etichetta.ancora`: chiave = `nome` + `provenienza`; chiave uguale alla precedente → stesso `zero`, altrimenti `ultimoSullaFrase(cicloAl(adesso), mappaLive?.ancoraFrase ?? 0)`; `rip.pattern = ancora(c.pattern, zero)`. Alla `mappa` con `ancoraFrase` diversa: ricalcolare `zero` e rimettere il pattern (tenere il compilato). Senza `ancora`: `zero = 0`. Solo `provaPezzo` manda `ancora: true` (card, ⌘↵, kit, S del nano); il ripristino della cuffia rinata riusa la stessa etichetta. `evidenziaCuffia` usa `ciclo - (cuffia.stato.zero ?? 0)`.
 - [ ] **Passo 4:** `npm run prova:parte -- zero,cuffia,cue-vista,synth,drum` → nessun fallito.
-- [ ] **Passo 5:** commit «Tappa 1: in cuffia la clip è in fase come nel live».
+- [ ] **Passo 5:** commit «Tappa 1: in cuffia la clip è in fase come nel live», push dei compiti 2, 3, 4, 6, `ultimo.md`, fermata. Poi il compito 5.
 
 ### Compito 7: via «stop · tutto», il tasto resta vuoto
 
