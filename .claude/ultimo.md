@@ -1,5 +1,5 @@
-1. Fatto: compito 1 della tappa 1 (regole di griglia e ancora in src/renderer/ancora.js), con una correzione a `zeroDi` segnata nel piano.
-2. Funziona: 18 test nuovi più quelli della coda, 32 su 32. L'app non usa ancora il modulo: suona come prima, niente da provare a orecchio.
-3. Manca: compiti 2, 3, 4, 6 (un passo solo, push e fermata dopo il 6), poi 5, 7, 8.
-4. File: src/renderer/ancora.js, test/ancora.test.js, test/strudel.js, il piano. Registro in .superpowers/sdd/ (non in git).
-5. Prossimo: compito 2 (motore live) con superpowers:executing-plans, codice scritto da Claude; gli script task-start non leggono «Compito». Riser controllato: l'unico lancio `subito: true` (app.js:2397) esce come «controller». Valerio ha confermato (30/11): rilancio durante la sfumata e rilancio di A con un'altra clip in attesa restano in fase.
+1. Fatto: tappa 1, compiti 1-4 e 6 (clip dal primo colpo in live e cuffia, proiettore, «entra tra» parte da 4), con push.
+2. Funziona: node --test 605/0; prove zero, cuffia, synth, brani, entrata, beat, colpi, uscita ecc. verdi.
+3. Non va (c'era già a 4de889f): `passaggio` 7 falliti, `controller` 1 (cutoff del fader 800).
+4. File: src/renderer/{ancora,motore,app,evidenzia,pila,uscita,sfondo,canali,nano,tempo,cue}.js, cimice/aggancio.js, testi, test, prova.js. Registro in .superpowers/sdd/.
+5. Prossimo: compiti 5, 7, 8 (Valerio: avanti in autonomia), poi ottimizzare il lavoro. Infografica da aggiornare: https://claude.ai/artifact/QQZKE4ukPVr2ozdspEcqjJ

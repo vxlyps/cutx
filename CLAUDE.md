@@ -97,7 +97,10 @@ Io (Claude) sono il capo progetto: decido architettura, approccio, priorità. Co
 
 ## Risparmio (regole di lavoro con Claude)
 - **File grandi** (`prova.js` 5500 righe, `it.json`, `docs/STATO.md`, `synth-*.js`): prima `grep -n`, poi leggo solo le righe che servono (`sed -n` / Read con offset e limit). Mai un file intero "per vedere".
-- **Prove**: mentre lavoro lancio solo la prova del pezzo che tocco, in silenzio: `npm run prova:parte -- synth` (più parti: `synth,tempo`). Stampa solo i fallimenti e il conteggio. Test puri: `node --test test/<file>.test.js`. La sequenza completa (`npm run prova`, `npm test`) solo prima di una release o se Valerio la chiede.
+- **Prove**: mentre lavoro lancio solo la prova del pezzo che tocco, in silenzio: `npm run prova:parte -- synth` (più parti: `synth,tempo`). Stampa solo i fallimenti e il conteggio, e il volume del Mac lo gestisce lui (al massimo 20%, poi torna com'era): un comando solo, niente da avvolgere.
+- **Quante volte**: il rosso e il verde di un compito solo con la sua parte; le altre parti toccate tutte insieme, una volta sola, a fine passo. Ogni giro da molte parti dura 5-9 minuti: si lancia in sottofondo con l'output su file e intanto si prepara il passo dopo (senza ricompilare).
+- **Guasti già noti** (c'erano a `4de889f`, 30/11): `passaggio` 7 (il tempo resta 140), `controller` 1 (il cutoff del fader, un evento a 800). Non si ricontrollano a ogni giro. Per un guasto nuovo: prima rilancio la sua parte da sola, poi la confronto con il commit di partenza in un worktree.
+- **«entra tra» parte da 4**: una prova che aspetta un go live deve aspettare che il livello **suoni** (`da <= ciclo`), non che compaia. Test puri: `node --test test/<file>.test.js`. La sequenza completa (`npm run prova`, `npm test`) solo prima di una release o se Valerio la chiede.
 - **Fine passo**: commit, push e 5 righe: cosa ho fatto, cosa resta, cosa provare. Poi mi fermo: Valerio fa `/clear` e riparte da lì.
 - Lo storico fase per fase sta in `docs/STATO.md`: non si carica, si cerca con grep.
 
