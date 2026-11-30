@@ -33,20 +33,20 @@ import { AZIONI, comboDa, corrisponde, effettive, scriveTesto } from './scorciat
 import { modoDopo, modoValido } from './sfondo.js';
 import { Cronologia } from './cronologia.js';
 import { ControlloBpm } from './bpm.js';
-import { arrotondaBpm, bpmDi, cicloDi, cpsAl, epocaDi, fraseDi, tempoInArrivo } from './tempo.js';
+import { arrotondaBpm, bpmDi, cicloDi, cpsAl, epocaDi, fraseDi, numeroDiFrase, tempoInArrivo } from './tempo.js';
 import { Pila } from './pila.js';
 import { chiediNome, conferma, dialogoAperto } from './dialogo.js';
 import * as B from './brano.js';
 import { guadagnoProva, provaDaEffettoCh } from './mixer.js';
 import { ereditaRighe } from './controller-mani.js';
-import { StatoCanali, guardiaTrack, senzaCanale, canaliPredefiniti, chDelTipo, chDelLivello as chDelLivelloPuro, chDellaBeat, gainFader, indiceFree, leggiCanali, ordineCue } from './canali.js';
+import { ENTRA_TRA_BASE, StatoCanali, guardiaTrack, senzaCanale, canaliPredefiniti, chDelTipo, chDelLivello as chDelLivelloPuro, chDellaBeat, gainFader, indiceFree, leggiCanali, ordineCue } from './canali.js';
 import { Griglia } from './griglia.js';
 import { Nano } from './nano.js';
 import { PaginaCanali } from './impostazioni-canali.js';
 import { eNomeBeat } from './nomi.js';
 import { analizza, valuta } from './analisi.js';
 import { attivi, patternDi } from './evidenzia.js';
-import { faseDi } from './ancora.js';
+import { confineGriglia, faseDi, liveVuoto } from './ancora.js';
 import { creaDispettiApp } from '../cimice/dispetti-app.js';
 import { creaHackApp } from '../cimice/hack-app.js';
 import { creaMangia } from '../cimice/mangia.js';
@@ -95,7 +95,7 @@ let cuffiaUdibile = true;
 let mappa = null;
 let livelliLive = []; // i livelli del motore live: { id, nome, provenienza, codice, da, a, … }
 let dissEntra = 0; // dissolvenza dell'entrata (cicli), scelta nel CUE: parte dal valore delle impostazioni
-let entraTra = 1; // GO LIVE entra al confine tra 1, 2, 4 o 8 cicli // la mappa del tempo del live, in tempo assoluto
+let entraTra = ENTRA_TRA_BASE; // GO LIVE entra sulla griglia da 1, 2, 4 o 8 cicli // la mappa del tempo del live, in tempo assoluto
 let config = { uscite: {}, offsetCuffiaMs: 0 };
 let suoni = {};
 let haStash = false;
@@ -504,9 +504,10 @@ async function muoviScena(delta) {
 // Cosa dice il beat al CUE (per le card delle scene) e al controller (per lo specchio).
 function mostraBeat() {
   const { suona, pendente } = statoBeat();
+  const dove = pendente && mappa ? numeroDiFrase(pendente.da, mappa.ancoraFrase ?? 0, preferenze.lunghezzaFrase) : null;
   cue.aggiornaBeat(
     suona || pendente
-      ? { base: (suona ?? pendente).beat.base, indice: suona ? suona.beat.indice : null, pendente: pendente ? pendente.beat.indice : null }
+      ? { base: (suona ?? pendente).beat.base, indice: suona ? suona.beat.indice : null, pendente: pendente ? pendente.beat.indice : null, dove }
       : null,
   );
 }
@@ -754,8 +755,8 @@ function cosaParte() {
   if (!p.errore && vista !== 'synth') {
     const cosa = p.beat ? `BEAT · ${p.beat.scene[p.beat.indice]?.nome ?? ''}` : p.nome;
     const insieme = !p.beat && statoBeat().pendente;
-    const quando = insieme ? 'insieme al cambio di scena' : entraTra === 1 ? 'a fine ciclo' : `tra ${entraTra} cicli`;
-    testo = `parte: ${cosa} · ${quando}`;
+    const dove = doveEntra(insieme ? statoBeat().pendente.da : null);
+    testo = dove === null ? cosa : `${cosa} → ${dove}`;
     if (cue.modo === 'brano') precarica(p.codice);
   }
   if ($('cosa-parte').textContent !== testo) $('cosa-parte').textContent = testo;
@@ -772,19 +773,30 @@ setInterval(() => {
   }
 }, 500);
 
-// «Entra tra» vale per un solo GO LIVE: appena un pezzo è partito (go live, ◀ ▶, passaggio di brano) torna a 1, in silenzio.
+// Il numero di frase su cui entrerebbe adesso un GO LIVE (lo stesso conto del motore: griglia di «entra tra», a live vuoto il
+// prossimo ciclo con l'uno che rinasce lì). `alle`: il cambio di scena in attesa, che vince se è più avanti.
+function doveEntra(alle = null) {
+  if (!mappa) return null;
+  const prossimo = Math.ceil(cicloAdesso() + 0.15 * (mappa.cps ?? 0)); // il motore programma ~150 ms avanti
+  if (liveVuoto(livelliLive.map((l) => ({ ...l, a: l.a ?? Infinity })), prossimo)) return 1;
+  const uno = mappa.ancoraFrase ?? 0;
+  const da = confineGriglia(prossimo, entraTra, uno);
+  return numeroDiFrase(Number.isFinite(alle) && alle > da ? alle : da, uno, preferenze.lunghezzaFrase);
+}
+
+// «Entra tra» vale per un solo GO LIVE: appena un pezzo è partito (go live, ◀ ▶, passaggio di brano) torna a 4, in silenzio.
 // Così un 8 dimenticato non ritarda il go live dopo.
 function entraTraUsato() {
-  if (entraTra !== 1) scegliEntraTra(1, true);
+  if (entraTra !== ENTRA_TRA_BASE) scegliEntraTra(ENTRA_TRA_BASE, true);
 }
 
 function scegliEntraTra(n, zitto = false) {
   const cambia = n !== entraTra;
   entraTra = n;
   for (const b of document.querySelectorAll('[data-entra]')) b.classList.toggle('on', Number(b.dataset.entra) === n);
-  // un valore diverso da 1 ritarda il prossimo go live: resta in ambra finché c'è, e quando cambia si vede (anche se l'ho toccato per sbaglio)
+  // un valore diverso dal solito resta in ambra finché c'è, e quando cambia si vede (anche se l'ho toccato per sbaglio)
   const piede = document.querySelector('[data-entra]')?.closest('.piede');
-  piede?.classList.toggle('entra-dopo', n !== 1);
+  piede?.classList.toggle('entra-dopo', n !== ENTRA_TRA_BASE);
   if (!cambia || !piede || zitto) return;
   piede.classList.remove('entra-cambiato');
   void piede.offsetWidth; // l'animazione riparte
@@ -1317,7 +1329,7 @@ function aggiornaCanali() {
   statoCanali.sincronizza(livelliLive.map((l) => ({ ...l, ch: chDelLivello(l) })), cicloAdesso());
   const vista = statoCanali.vista();
   griglia.aggiorna(vista, mappa ? cicloAdesso() : null);
-  nano.mostra(vista, { cycle: entraTra > 1, rec: !!synth.rec, stop: paracaduteAperto });
+  nano.mostra(vista, { cycle: entraTra !== ENTRA_TRA_BASE, rec: !!synth.rec, stop: paracaduteAperto });
   cue.mostraVolumiCh(vista);
   cue.segnaNext(new Set(vista.filter((v) => v.armato && v.next).map((v) => v.next.id)), new Set(vista.filter((v) => v.suona).map((v) => v.suona.id)));
 }
@@ -2584,7 +2596,7 @@ const nano = new Nano({
   set: () => cue.cambiaLinguetta(),
   marker: (verso) => muoviScena(verso),
   cycle: () => {
-    const n = { 1: 2, 2: 4, 4: 8 }[entraTra] ?? 1;
+    const n = { 4: 8, 8: 1, 1: 2, 2: 4 }[entraTra] ?? ENTRA_TRA_BASE;
     scegliEntraTra(n, true);
     mostraGrande(it.nano.entraTra.replace('{n}', n));
   },

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arrotondaBpm, bpmDi, cicloDi, cpsAl, cpsDi, epocaDi, fraseDi, risolvi, tempoInArrivo } from '../src/renderer/tempo.js';
+import { arrotondaBpm, bpmDi, cicloDi, cpsAl, cpsDi, epocaDi, fraseDi, numeroDiFrase, risolvi, tempoInArrivo } from '../src/renderer/tempo.js';
 
 // 120 BPM = 0,5 cicli al secondo: un ciclo ogni 2 s. Al secondo 0 (epoca 1000 ms) si è al ciclo 10.
 const base = { ciclo0: 10, epoca0: 1000, cps: 0.5, ancoraFrase: 8 };
@@ -66,4 +66,10 @@ test('la frase conta i cicli: un cambio di tempo non la fa sballare', () => {
     if (viste.at(-1) !== f) viste.push(f);
   }
   for (let i = 1; i < viste.length; i++) assert.equal(viste[i], (viste[i - 1] % 16) + 1, `dopo ${viste[i - 1]} viene ${viste[i]}`);
+});
+
+test('numero di frase di un ciclo: lo stesso conto del contatore a schermo', () => {
+  assert.equal(numeroDiFrase(40, 0, 16), 9);
+  assert.equal(numeroDiFrase(35, 35, 16), 1);
+  assert.equal(numeroDiFrase(33, 35, 16), 15); // prima dell'uno
 });

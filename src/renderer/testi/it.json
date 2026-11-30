@@ -96,7 +96,7 @@
     },
     "passa-brano": {
       "nome": "prossimo brano",
-      "testo": "Tieni premuto un secondo: a fine ciclo (o dopo i cicli di «entra tra») entra il beat del prossimo brano dalla sua prima scena. Le clip del brano vecchio restano finché le togli tu. Se i tempi sono vicini (entro l'8%) il tempo ci arriva con una rampa, altrimenti salta quando entra il beat nuovo."
+      "testo": "Tieni premuto un secondo: sulla griglia di «entra tra» entra il beat del prossimo brano dalla sua prima scena. Le clip del brano vecchio restano finché le togli tu. Se i tempi sono vicini (entro l'8%) il tempo ci arriva con una rampa, altrimenti salta quando entra il beat nuovo."
     },
     "aggiungi-sezione": {
       "nome": "+ clip",
@@ -156,26 +156,26 @@
     },
     "cosa-parte": {
       "nome": "cosa parte",
-      "testo": "Quello che il prossimo GO LIVE manda live, e quando entra: a fine ciclo, tra i cicli di «entra tra», o insieme al cambio di scena che sta aspettando."
+      "testo": "Cosa manda il prossimo GO LIVE, e su quale numero della frase entra."
     },
     "entra-1": {
       "nome": "entra tra 1 ciclo",
-      "testo": "Il prossimo GO LIVE entra al prossimo ciclo.",
+      "testo": "Entra sulla griglia da 1.",
       "azione": "entra1"
     },
     "entra-2": {
       "nome": "entra tra 2 cicli",
-      "testo": "Il prossimo GO LIVE entra tra 2 cicli.",
+      "testo": "Entra sulla griglia da 2.",
       "azione": "entra2"
     },
     "entra-4": {
       "nome": "entra tra 4 cicli",
-      "testo": "Il prossimo GO LIVE entra tra 4 cicli.",
+      "testo": "Entra sulla griglia da 4.",
       "azione": "entra4"
     },
     "entra-8": {
       "nome": "entra tra 8 cicli",
-      "testo": "Il prossimo GO LIVE entra tra 8 cicli.",
+      "testo": "Entra sulla griglia da 8.",
       "azione": "entra8"
     },
     "paracadute": {
@@ -785,6 +785,8 @@
   "cue": {
     "entraTra1": "entra tra 1 ciclo",
     "entraTra": "entra tra {n} cicli",
+    "scenaInArrivo": "«{nome}» → {n}",
+    "inArrivo": "→ {n}",
     "senzaBeat": "«{nome}» va live senza il BEAT · per la base: go live sulla card BEAT",
     "vuota": "«{nome}» è vuota: niente da mandare live",
     "next": "NEXT",

@@ -619,8 +619,9 @@ export class Cue {
         this.beatInfo.volume?.mostra(); // il cursore segue la scena scelta
         const altro = stato !== 'live' && inLive.find((x) => eNomeBeat(x.nome) && !x.provenienza.startsWith(`${this.nomeBrano} ◆`));
         const inArrivo = m.beat.scene.findIndex((_, j) => this.statoScena(this.nomeBrano, j) === 'in-arrivo');
+        const dove = this.beat?.dove ?? '';
         this.beatInfo.stato.textContent =
-          inArrivo >= 0 ? `→ «${m.beat.scene[inArrivo].nome}» entra a fine ciclo` : stato === 'cuffia' ? '◖◗ in cuffia' : stato === 'live' ? '● il beat suona qui' : stato === 'in-arrivo' ? '→ entra a fine ciclo' : altro ? `sostituisce il beat (${altro.provenienza.replace(/ ◆\d+$/, '')})` : 'pronta';
+          inArrivo >= 0 ? it.cue.scenaInArrivo.replace('{nome}', m.beat.scene[inArrivo].nome).replace('{n}', dove) : stato === 'cuffia' ? '◖◗ in cuffia' : stato === 'live' ? '● il beat suona qui' : stato === 'in-arrivo' ? it.cue.inArrivo.replace('{n}', dove) : altro ? `sostituisce il beat (${altro.provenienza.replace(/ ◆\d+$/, '')})` : 'pronta';
       }
     }
     for (const c of this.carte) {
@@ -1057,7 +1058,7 @@ export class Cue {
     const titolo = el('span', 'nome nome-beat', 'BEAT');
     const stato = el('span', 'lbl', scene.length ? 'pronta' : 'niente beat in questo brano');
     const cuffia = tasto('cuffia', '⌘↵', 'Ascolta in cuffia la scena scelta');
-    const live = tasto('go live', '⇧⌘↵', 'Fa partire il beat da questa scena (a fine ciclo, o dopo i cicli di «entra tra»)');
+    const live = tasto('go live', '⇧⌘↵', 'Fa partire il beat da questa scena, sulla griglia di «entra tra»');
     const toglie = tasto('×', '', 'Togli la scena scelta');
     const espandi = tasto(this.beatEspanso ? 'riduci' : 'espandi', '', 'Il codice della scena: compatto o per intero');
     testa.append(titolo, stato, el('div', 'spazio'));

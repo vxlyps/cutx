@@ -215,7 +215,7 @@ export class Serata {
       riga.append(crea('span', 'segno', '●'), crea('span', 'nome', s.nome));
       riga.append(
         tasto('▶', 'Ascolta questa clip in cuffia', () => this.azioni.provaKit(this.pezzoKit(i))),
-        tasto('live', 'Manda questa clip live (a fine ciclo, come ogni go live)', () => this.azioni.liveKit(this.pezzoKit(i)), 'acid'),
+        tasto('live', 'Manda questa clip live, sulla griglia di «entra tra»', () => this.azioni.liveKit(this.pezzoKit(i)), 'acid'),
       );
       riga.onclick = () => {
         if (this.aperte.has(i)) this.aperte.delete(i);

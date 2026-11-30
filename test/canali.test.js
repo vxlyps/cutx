@@ -104,7 +104,7 @@ test('GO / annulla / niente in NEXT / stessa clip', () => {
   const e = s.go(2);
   assert.deepEqual(e.map((x) => x.tipo), ['go']);
   assert.equal(e[0].alt.nome, 'sub');
-  assert.equal(e[0].cicli, 1);
+  assert.equal(e[0].cicli, 4);
   assert.equal(s.luceGo(2), 'veloce');
   assert.deepEqual(s.go(2).map((x) => x.tipo), ['annulla'], 'ripremuto mentre aspetta: annulla');
   assert.equal(s.canali[2].attesa, null);
@@ -250,9 +250,10 @@ test('SWEEP: neutro al centro, acqua a sinistra, aria a destra', () => {
   assert.ok(sweep(0.7).hp < sweep(0.9).hp);
 });
 
-test('entra tra: 1, 2, 4, 8 senza tornare indietro', () => {
+test('entra tra: parte da 4; 1, 2, 4, 8 senza girare', () => {
   const s = new StatoCanali();
-  s.piuEntraTra(-1);
+  assert.equal(s.entraTra, 4);
+  s.piuEntraTra(-1); s.piuEntraTra(-1); s.piuEntraTra(-1);
   assert.equal(s.entraTra, 1);
   s.piuEntraTra(1); s.piuEntraTra(1);
   assert.equal(s.entraTra, 4);

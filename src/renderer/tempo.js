@@ -86,6 +86,10 @@ export function tempoInArrivo(mappa, epoca) {
 
 // La posizione nella frase (1..lunghezza) a quell'epoca: conta i cicli, quindi un cambio di tempo non la sposta.
 export function fraseDi(mappa, epoca, lunghezza) {
-  const intero = Math.floor(cicloDi(mappa, epoca));
-  return ((((intero - (mappa.ancoraFrase ?? 0)) % lunghezza) + lunghezza) % lunghezza) + 1;
+  return numeroDiFrase(cicloDi(mappa, epoca), mappa.ancoraFrase ?? 0, lunghezza);
+}
+
+// Il numero (1…lunghezza) che il contatore della frase mostra a quel ciclo: lo stesso conto vale per dire dove entrerà qualcosa.
+export function numeroDiFrase(ciclo, uno, lunghezza) {
+  return ((((Math.floor(ciclo) - uno) % lunghezza) + lunghezza) % lunghezza) + 1;
 }

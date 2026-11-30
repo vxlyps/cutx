@@ -33,6 +33,15 @@ async function chiedi(finestra, js) {
   }
 }
 
+// Aspetta di essere appena dopo l'inizio di un giro da 4: da lì un «entra tra 4» è lontano quasi quattro cicli.
+async function dopoIlGiro(finestre) {
+  await aspettaChe(async () => {
+    const s = await chiedi(finestre.live, 'globalThis.cutxStato?.()');
+    const x = (((s.ciclo - s.ancoraFrase) % 4) + 4) % 4;
+    return x > 0.05 && x < 0.9;
+  }, 40);
+}
+
 async function aspettaChe(fn, s = 30) {
   for (let i = 0; i < s * 4; i++) {
     if (await fn()) return true;
@@ -574,8 +583,9 @@ async function provaEntrata({ finestre, scrivi }) {
   const prima4 = await ciclo();
   const r4 = await goLive('// @sezione hat\ns("sine*8").freq(4000).gain(.0001)', 4);
   controlla('il tasto 4 sceglie "entra tra 4 cicli"', tasto4);
-  controlla('dopo il go live «entra tra» torna a 1 da solo', await js(`document.querySelector('[data-entra="1"]').classList.contains('on') && !document.querySelector('[data-entra="4"]').classList.contains('on') && !document.querySelector('[data-entra]').closest('.piede').classList.contains('entra-dopo')`));
-  controlla('entra tra 4 cicli: tre confini dopo il prossimo', r4?.da === Math.ceil(prima4 + 0.06) + 3 || r4?.da === Math.ceil(prima4) + 3, JSON.stringify([prima4, r4?.da]));
+  controlla('dopo il go live «entra tra» torna a 4 da solo', await js(`document.querySelector('[data-entra="4"]').classList.contains('on') && !document.querySelector('[data-entra="1"]').classList.contains('on') && !document.querySelector('[data-entra]').closest('.piede').classList.contains('entra-dopo')`));
+  const unoE = (await live()).ancoraFrase;
+  controlla('entra tra 4 cicli: entra sulla griglia da 4, la prima non ancora passata', (r4?.da - unoE) % 4 === 0 && r4.da > prima4 && r4.da - prima4 <= 4.2, JSON.stringify([prima4, unoE, r4?.da]));
   await aspetta(2);
   const scritto = await js(`document.querySelector('#livelli .livello.in-arrivo .codice')?.textContent ?? null`);
   const intero = '// @sezione hat\ns("sine*8").freq(4000).gain(.0001)';
@@ -623,6 +633,8 @@ async function provaEntrata({ finestre, scrivi }) {
   const c2 = await entraCh('CH2');
   const stato3b = (await live()).livelli.filter((l) => l.nome === 'lineaCH');
   controlla('stessa clip in due CH: due livelli, nessuno sostituisce l\'altro', c1.livello && c2.livello && stato3b.length === 2 && stato3b.every((l) => l.a === null) && new Set(stato3b.map((l) => l.ch)).size === 2, JSON.stringify(stato3b.map((l) => [l.id, l.ch, l.a])));
+  await finoAlCiclo(c2.da + 0.2); // il CH2 suona già, e il giro da 4 è appena cominciato
+  await dopoIlGiro(finestre);
   const c3 = await entraCh('CH2', 4); // lontano: resta in attesa abbastanza per annullarlo
   const vecchioCh = await livello(c2.livello);
   const restoCh1 = await livello(c1.livello);
@@ -671,6 +683,7 @@ async function provaEntrata({ finestre, scrivi }) {
   // un OUT lontano (la sfumata non è partita) si annulla; l'entrata lontana non suona mai
   const sA = await entraU('stopA', 5, true);
   await finoAlCiclo(sA.da + 0.6);
+  await dopoIlGiro(finestre);
   await js(`cutxProva.richiestaLive({ tipo: 'togli', livello: ${sA.livello}, cicli: 4 })`);
   const sB = await entraU('stopB', 6, true);
   await aspetta(0.2);
@@ -6059,7 +6072,7 @@ async function provaBeat({ finestre, scrivi }) {
   await aspetta(0.4);
   const prima = await js(`JSON.stringify(cutxProva.statoBeat() && { suona: cutxProva.statoBeat().suona?.beat.indice, pendente: cutxProva.statoBeat().pendente?.beat.indice })`);
   controlla('▶: il cambio aspetta la fine della frase (sviluppo in arrivo, intro ancora in corso)', prima === '{"suona":0,"pendente":1}', prima);
-  controlla('la card dello sviluppo dice che entra a fine ciclo', await js(`(document.querySelector('#carte .beat-card .pillola.in-arrivo')?.textContent.includes('sviluppo') && document.querySelector('#carte .beat-card')?.textContent.includes('entra a fine ciclo')) ?? false`));
+  controlla('la card dello sviluppo dice su quale numero entra', await js(`(document.querySelector('#carte .beat-card .pillola.in-arrivo')?.textContent.includes('sviluppo') && /«sviluppo» → \\d+/.test(document.querySelector('#carte .beat-card')?.textContent)) ?? false`));
   await js(`document.querySelector('[data-entra="1"]').click()`);
   await tocca(2); // ▶ ancora, prima che entri: sostituisce il cambio in attesa (drop)
   await aspetta(3.5);
@@ -6125,10 +6138,7 @@ async function provaBeat({ finestre, scrivi }) {
   await js(`cutxProva.cue.scegliScena(0); cutxProva.scegliEntraTra(1)`);
   await aspetta(0.8);
   const parte1 = await js(`document.getElementById('cosa-parte').textContent`);
-  controlla('accanto a GO LIVE: cosa parte e quando (il beat, la scena, a fine ciclo)', /^parte: BEAT · \S.* · a fine ciclo$/.test(parte1), parte1);
-  await js(`cutxProva.scegliEntraTra(4)`);
-  await aspetta(0.8);
-  controlla('e con «entra tra» 4 dice tra 4 cicli', / · tra 4 cicli$/.test(await js(`document.getElementById('cosa-parte').textContent`)), await js(`document.getElementById('cosa-parte').textContent`));
+  controlla('accanto a GO LIVE: cosa parte e su quale numero (a live vuoto l\'1)', /^BEAT · \S.* → 1$/.test(parte1), parte1);
   await js(`cutxProva.scegliEntraTra(1); document.getElementById('go-live').click()`);
   await aspetta(3.5);
   const beatSuona = (await live()).livelli.find((l) => l.a === null && l.nome === 'beat');

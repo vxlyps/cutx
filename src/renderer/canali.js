@@ -8,6 +8,7 @@
 import { TIPI } from './categorie.js';
 export { TIPI }; // lista fissa, fonte in categorie.js; i nomi dei CH sono liberi
 export const ENTRA_TRA = [1, 2, 4, 8]; // battute (cicli)
+export const ENTRA_TRA_BASE = 4; // il valore di riposo: dopo ogni lancio si torna qui
 export const N_CH = 8;
 export const ISTERESI = 0.03; // ai bordi delle zone della manopolina
 export const ZONA_MORTA = 0.04; // al centro di SWEEP
@@ -150,7 +151,7 @@ export class StatoCanali {
     this.config = config;
     this.brano = null; // il brano nel CUE
     this.canali = Array.from({ length: N_CH }, vuota);
-    this.entraTra = 1;
+    this.entraTra = ENTRA_TRA_BASE;
     this.bpm = null; // il tempo del set: lo porta la ch DRUM
     this.adesso = () => Date.now();
     this.cuffiaCh = null; // { ch, id, chiave }: il CH che sto ascoltando in cuffia (S tenuto); chiave = quale S l'ha acceso (nano3, schermo3…)

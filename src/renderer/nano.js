@@ -3,7 +3,7 @@
 // R = esegue NEXT (GO / OUT / ANNULLA; tenuto 1 s: esce subito) · S = preascolto in CUFFIA · M = MUTE · manopola = scelta di NEXT (a sinistra OUT) ·
 // fader = volume del CH (anche dei livelli già live) · PLAY = GO ALL (solo i CH armati, OUT compresi).
 // Trasporto: TRACK ◀ ▶ 58/59 = brano prima/dopo in PROSSIMO · SET 60 = il CUE passa tra brano che suona e prossimo · MARKER ◀ ▶ 61/62 = scena del beat ·
-// CYCLE 46 = «entra tra» 1→2→4→8 · STOP 42 (breve = annulla le attese, tenuto 1,5 s = paracadute, la carica si vede) · REC 45 · REW 43 e FF 44 liberi.
+// CYCLE 46 = «entra tra» 4→8→1→2→4 · STOP 42 (breve = annulla le attese, tenuto 1,5 s = paracadute, la carica si vede) · REC 45 · REW 43 e FF 44 liberi.
 export const NOME_NANO = /nanokontrol2/i;
 export const OUT_TENUTO_MS = 1000;
 export const STOP_TENUTO_MS = 1500; // STOP tenuto = paracadute (più lungo di R: più grave)
@@ -13,7 +13,8 @@ export const LAMPEGGIO_VELOCE_MS = 200; // R / S: sta per entrare / uscire
 // Le luci che il nano deve avere: Map cc → 0 | 127. `vista` = StatoCanali.vista(), t = millisecondi (per il lampeggio fatto qui: le luci del nano sono solo on/off).
 // R: spenta = vuoto · fissa = suona · lampeggio lento = ho armato qualcosa (un'altra clip, o OUT) · lampeggio veloce = sta per entrare o per uscire.
 // S: accesa = quel CH è in cuffia. M: accesa = muto. PLAY: lampeggia lento se PLAY (GO ALL) ha qualcosa da lanciare.
-// `extra`: { cycle (entra tra > 1), rec (registra), stop (paracadute aperto) }.
+// CYCLE: sempre accesa; lampeggia piano quando «entra tra» non è al suo valore di riposo.
+// `extra`: { cycle (entra tra diverso da 4), rec (registra), stop (paracadute aperto) }.
 export function luciNano(vista, t, extra = {}) {
   const fase = (ms) => Math.floor(t / ms) % 2 === 0;
   const come = (luce) => (luce === 'accesa' ? 127 : luce === 'lenta' ? (fase(LAMPEGGIO_LENTO_MS) ? 127 : 0) : luce === 'veloce' ? (fase(LAMPEGGIO_VELOCE_MS) ? 127 : 0) : 0);
@@ -24,7 +25,7 @@ export function luciNano(vista, t, extra = {}) {
     luci.set(48 + v.indice, come(v.luci.m));
   }
   luci.set(41, vista.some((v) => v.luci.r === 'lenta') ? come('lenta') : 0);
-  luci.set(46, extra.cycle ? 127 : 0);
+  luci.set(46, come(extra.cycle ? 'lenta' : 'accesa'));
   luci.set(45, extra.rec ? 127 : 0);
   luci.set(42, extra.stop ? 127 : 0);
   return luci;

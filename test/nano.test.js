@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Nano, leggiNano } from '../src/renderer/nano.js';
+import { LAMPEGGIO_LENTO_MS, Nano, leggiNano } from '../src/renderer/nano.js';
 
 test('nano: fader, manopole, S, M, R e PLAY (su qualsiasi canale MIDI)', () => {
   assert.deepEqual(leggiNano([0xb0, 2, 127]), { tipo: 'fader', ch: 2, v: 1 });
@@ -117,9 +117,12 @@ test('nano: STOP tenuto 1,2 s non è ancora paracadute (è uno STOP breve); 1,6 
   assert.deepEqual(visti, ['carica', 'scarica', 'paracadute'], '1,6 s: paracadute, il rilascio non fa altro');
 });
 
-test('luci del nano: CYCLE acceso se entra tra > 1, REC mentre registra, STOP col paracadute aperto', () => {
+test('luci del nano: CYCLE sempre accesa, REC mentre registra, STOP col paracadute aperto', () => {
   const vista = [];
-  assert.deepEqual([46, 45, 42].map((cc) => luciNano(vista, 0).get(cc)), [0, 0, 0]);
+  assert.deepEqual([46, 45, 42].map((cc) => luciNano(vista, 0).get(cc)), [127, 0, 0]);
+  // «entra tra» diverso da 4: CYCLE lampeggia (lento); con 4 è fissa
+  const nel = (extra) => [0, LAMPEGGIO_LENTO_MS].map((t) => luciNano(vista, t, extra).get(46));
+  assert.deepEqual([nel({ cycle: true }), nel({ cycle: false })], [[127, 0], [127, 127]]);
   assert.deepEqual([46, 45, 42].map((cc) => luciNano(vista, 0, { cycle: true, rec: true, stop: true }).get(cc)), [127, 127, 127]);
 });
 
