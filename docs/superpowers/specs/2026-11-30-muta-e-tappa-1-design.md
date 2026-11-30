@@ -1,0 +1,111 @@
+# CUTX · il cambio canzone (muta) e la tappa 1 «Dal primo colpo»
+
+30/11/2026. Parte A: progetto d'insieme. Parte B: dettaglio della sola tappa 1, l'unica da costruire con questo documento. Le altre tappe avranno il loro.
+
+## A1. Perché
+CUTX suona canzoni originali scritte in codice, preparate a casa e trasformate dal vivo a vista. Prova per ogni scelta:
+1. **È vero?** Il codice proiettato è la causa del suono.
+2. **È suo?** Ogni cambiamento parte da un gesto di chi suona, e il suo schermo l'ha detto prima.
+3. **Si suona guardando la gente?** Un gesto su un controller, senza scrivere.
+
+Non è un CDJ col codice. Questo documento supera «usata come un CDJ» (CLAUDE.md) e l'ordine dei lavori di `docs/DIREZIONE.md` (da aggiornare quando questo è approvato).
+
+**Non obiettivi:** AI dal vivo; menù di transizioni; automatismi non avviati a mano; colori nuovi o frasi di spiegazione sullo schermo.
+**Fallimento anche se «funziona»:** il live salta; il proiettore mostra una cosa e se ne sente un'altra; per cambiare canzone bisogna usare la tastiera.
+**Vincoli:** pacchetti Strudel non modificati; verde solo per il live; prove con volume giù e dati a parte; progetti e file di chi suona in sola lettura.
+
+## A2. Tappe (ognuna finisce con qualcosa che si suona)
+0. **Provino della muta** (usa e getta, niente app): ascolto prima di costruire. Se suona male, si corregge qui.
+1. **Dal primo colpo** (parte B).
+2. **Drop e mani:** la salita prepara il drop; R1 lo anticipa, STOP lo trattiene; si può fare tutto a mano. Tasti bassi (provvisori): SALE, ECO, VUOTO, MEZZO, ROLL, 6 da decidere, PULISCI CH, PULISCI TUTTO. Scegliendo un canale da un controller, l'altro e il mixer a schermo lo evidenziano. Effetti X-Touch e fader del nano agganciati ai canali, tutto leggibile.
+3. **Proiettore vero:** il codice preparato si scrive «a tempo» (a pezzetti sui sedicesimi, senza cursore); quello scritto a mano lettera per lettera col cursore. Prova per ogni riga: se la cancello e il suono non cambia, non si mostra. Spazio per scrivere a mano: si chiama **NEW**, sta in CH8.
+4. **La muta** (A3). Qui si tolgono i filtri nascosti del cambio di oggi e del paracadute.
+5. **Apertura** del set, una sola, scritta davanti al pubblico. Testo fantasma per esercitarsi, spegnibile dalle impostazioni.
+6. **Cimice e HACK:** livelli su ⏩ ⏪ senza crescita da sola, disturba già nell'apertura; HACK in tre passi (morsi, brandelli con zampettio, nero), senza fischio. Regole e caso, nessuna AI.
+
+## A3. La muta
+
+### Approcci considerati
+- **Muta «a specchio»** (scelta): ogni canale che suona si trasforma nel canale uguale della canzone nuova; le scelte armate vincono. Pochi gesti. Prezzo: entra anche ciò che non è stato scelto uno per uno (si vede prima).
+- **Solo l'armato:** più controllo, ma ogni canale va preparato. Non serve come modo a parte: si ottiene con OUT.
+- **Ponte** (resta la batteria, poi la canzone nuova entra secca): facile e sicuro, senza trasformazione del codice. È il piano B se il provino va male.
+
+### Gesti (decisi)
+R porta una clip qualsiasi, batteria compresa, e non cambia canzone. PLAY: tocco = lancia l'armato (al rilascio); tenuto 1 s = muta verso la canzone sul CUE; durante il secondo ogni canale mostra se arriva, resta o esce, e lasciando prima non parte niente. STOP congela. «Entra tra» parte da 4.
+
+### Regole a specchio (decise da Claude, correggibili)
+1. Canale vuoto: resta vuoto, anche se la canzone nuova ha una clip per lui. Per portarla si arma.
+2. Canale che suona: riceve la clip armata; senza scelta, la prima nel file per quel canale (batteria: scena «groove», o quella scelta).
+3. La canzone nuova non ha niente per quel canale: il canale esce nella sua mossa.
+4. Canale che suona già una clip della canzone nuova: non si tocca. Una clip di una terza canzone vale come vecchia.
+5. CH8 (NEW e kit): la muta non lo tocca mai. Quello che è scritto a mano resta di chi l'ha scritto.
+6. Clip senza tipo: non partecipano.
+7. Serve anche «lascia com'è» per un singolo canale. Gesto e nome da decidere con il progetto della tappa 4. Una melodia tenuta può stonare con la canzone nuova.
+
+### Le quattro mosse (4 cicli l'una, 16 in tutto; G = inizio della terza)
+| mossa | cosa succede |
+|---|---|
+| 1 sfoltisci | KEYS, LEAD, FX vecchi: `.degradeBy` .25 .5 .75 .9, poi escono |
+| 2 battito | batteria vecchia `.degradeBy(p)`, nuova `.undegradeBy(1−p)` |
+| 3 giro | BASS e PAD: cambia solo la testa `note(…)` o `n(…).scale(…)`; suoni vecchi, note nuove, ancorate a G |
+| 4 pelle | BASS e PAD interi, ancora G (non ripartono); melodie nuove con `.undegradeBy`, ancora G |
+
+- **Un solo «uno» per la canzone nuova:** tutte le parti con note si ancorano a G; la batteria a G−4.
+- Un BASS o PAD la cui testa non si riconosce esce alla mossa 1 ed entra alla 4.
+- Le righe della muta stanno **fuori** dall'ancora (seguono il tempo del set).
+- In CH1, durante la mossa 2, suonano **due batterie**: eccezione a «un canale, una clip». Mixer, volume, muto, R e il congelamento devono gestirle.
+- Tempo (proposta): differenza fino all'8% = rampa dalla mossa 2; oltre = salto a G. Da ascoltare (174 → 140 è un salto del 20%).
+- Congelata e ripresa: un nuovo PLAY tenuto riparte da ciò che suona. Da definire in dettaglio alla tappa 4, con le due batterie e le mezze melodie.
+- STOP oggi cancella anche le scelte armate: la tappa 4 deve dire se resta così.
+- Da decidere alla tappa 4: trasporto di tonalità per una clip portata con R da un'altra canzone. Una clip portata con R non deve più cambiare tempo o far partire la transizione di oggi.
+
+### Calcolato con lo Strudel di CUTX, senza audio
+Canzoni di prova di `PROJ 01` e `PROJ 03` (sola lettura) più una finta con giro diverso (Cm Eb Bb F). Script e risultati in `~/Progetti/cutx-note/spec-muta/`.
+- Giro: 112 coppie basso/pad su 112 danno solo classi di nota della canzone nuova; teste riconosciute 19/19.
+- Batteria, 56 coppie: 0 colpi vecchi e nuovi nello stesso istante, nessun ciclo quasi vuoto.
+- Scontri a semitono (note tenute, senza code e riverberi), sulle coppie provate: dopo il GIRO la percentuale è uguale a quella della canzone nuova da sola sugli stessi canali e battute; durante la pelle è uguale o minore. Gli scontri alti (cantiere: 69%) sono scritti nella canzone. Nello sfoltisci e nel battito le note sono quelle della canzone vecchia.
+- Le clip di brano 1, 2, 3 non hanno il tipo nel file: nei calcoli è assegnato in memoria. Nell'app, senza tipo, non entrano.
+- **Non provato:** come suona; congelamento; canale «lascia com'è»; cambio di tempo; due batterie nello stesso canale nell'app. Le canzoni di prova hanno forme simili tra loro: serve ascolto con canzoni vere.
+
+## B. Tappa 1: «Dal primo colpo»
+
+### Il guasto
+Il pattern di una clip non viene riportato al suo inizio quando entra: segue i cicli contati dall'accensione. Lanciata al ciclo 37, una salita `bd*<4 4 8 16>` suona 4, 8, 16, 4.
+
+### Approcci
+- **Ancora per livello, applicata sul pattern** (scelta): ogni livello ricorda il ciclo `zero`; il pattern suonato è spostato di `zero`. Strisce, note accese e riproduttore leggono lo stesso pattern.
+- **Spostare l'interrogazione nel riproduttore:** ogni altro lettore del pattern dovrebbe ripetere lo spostamento, e sbaglierebbero i cambi programmati in tempo del set.
+- **Un'unica origine per canzone, senza ripartenza:** le parti restano sempre allineate, ma una clip lanciata a metà del suo giro parte a metà: il guasto resta.
+
+### Comportamento
+1. **Griglia.** Con «entra tra N» il punto d'ingresso è il primo multiplo di N, contato dall'uno della frase (`ancoraFrase`), non ancora programmato. Vale per entrate, uscite, PLAY di gruppo e cambi scena. A live vuoto si entra subito al prossimo confine, e lì nasce l'uno.
+2. **Ripartenza.** Un lancio nuovo ha `zero` = punto d'ingresso.
+3. **La fase non cambia** quando il livello entrante sostituisce uno **che sta suonando**, con stesso canale, stesso nome e stessa canzone (per il beat: anche stessa scena): modifica dal vivo, nuovo go live della stessa clip, ripristino con ⌘Z (lo scatto deve salvare `zero`), ritorno dal paracadute, ripristino del guardiano. Un livello in attesa, mai suonato, non passa il suo `zero`. Scena diversa, clip di un'altra canzone con lo stesso nome o lancio dopo un'uscita: ripartono.
+4. **Ordine (trappola provata).** Prima gli effetti, poi l'ancora: `ancora(globali(coda(base)), zero)`.
+   - Al contrario, MEZZO e DOPPIO partono dal punto sbagliato (basso `f1 f1 db2 eb2` al ciclo 37: `.late(37).slow(2)` parte da db2 con buchi).
+   - Le scivolate delle manopole sono scritte in tempo del set: dentro l'ancora i loro `t0`, `t1` vanno diminuiti di `zero`, altrimenti restano ferme (provato).
+   - Il cambio sul battito (`commuta`), volumi, muti e dissolvenze restano fuori, in tempo del set.
+   - La base compilata resta non ancorata: così non si sposta due volte.
+5. **Cose che non si ancorano:** paracadute (entra su un quarto: ancorarlo sposterebbe l'uno della battuta), livelli temporanei dei colpi (`subito`), anteprima Ableton (ha già la sua), SYNTH e DRUM.
+6. **CUE.** L'anteprima di scene e clip (anche con S dal nano) si ancora all'ultimo multiplo di 4 dall'uno del live e tiene quell'ancora finché si modifica la stessa clip; cambiando clip o scena si ricalcola. Si sente subito, e per giri da 1, 2, 4 cicli la fase è quella del lancio sulla griglia da 4 (provato). Se i cursori di SYNTH o DRUM leggono la stessa anteprima, devono restare allineati.
+7. **«Entra tra»** parte da 4 e dopo ogni lancio torna a 4. La luce CYCLE è accesa quando è diverso da 4. I messaggi si adeguano.
+8. **NEXT armato** mostra dove entrerà, con la stessa numerazione del contatore di frase già a schermo. Nessun testo nuovo.
+9. **Colpo «stop · tutto»** tolto dai predefiniti. Gli altri tasti **non si spostano**: serve un posto vuoto in `colpi.cutx`. La riga nei file `colpi.cutx` già esistenti negli stash si cambia solo con il suo ok.
+10. Il cambio canzone di oggi (sweep, cut) resta fino alla tappa 4.
+
+### Limiti accettati e detti
+- Una clip con giro più lungo di «entra tra» (nelle prove: 3 clip da 8 cicli e una oltre 16) riparte dall'inizio ma può stare a metà rispetto a un'altra clip lunga. Con le clip attuali da 1, 2, 4 non succede sulla griglia da 4. Per quelle da 8 c'è «entra tra 8».
+- Con «entra tra» 1 o 2 la clip parte dall'inizio ma può cambiare accordo in un momento diverso dalle altre, e diverso da come si è sentita in cuffia.
+- Il caso (`sometimesBy`, `degradeBy`, `perlin`) dentro una clip ora si conta dal suo inizio: ogni lancio comincia uguale.
+- Si aspetta di più: da 1 a 4 cicli (a 140 BPM, fino a 6,9 s).
+
+### Prove
+- Test puri (`node --test`): griglia, anche subito dopo «frase da capo»; il caso del ciclo 37; MEZZO, DOPPIO, INDIETRO, scivolata e cambio sul battito con ancora; quando `zero` si eredita e quando no.
+- `npm run prova:parte` sulle parti tempo, brani e quelle toccate; robustezza perché cambiano i motori. Volume al 20%, master a zero, dati `CUTX-prova`.
+- A orecchio: salita e drop di ruggine lanciati in un punto qualsiasi; MEZZO premuto e lasciato; modifica di un basso mentre suona; stessa clip in CUE e poi in LIVE.
+
+### Finito quando
+Salita e drop suonano come scritti da qualunque momento si lancino, nessuna modifica dal vivo sposta la fase, e CUE e LIVE coincidono nei casi detti sopra.
+
+### Lasciato a chi costruisce
+Nomi interni, dove sta il modulo puro dell'ancora, come passa `zero` fra interfaccia e motori, la sintassi del posto vuoto in `colpi.cutx`. Il codice dei motori e del tempo non si delega a Codex.
