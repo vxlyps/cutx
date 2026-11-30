@@ -32,6 +32,7 @@ import { caricaSuoniStrudel } from './suoni-strudel.js';
 import { annulla, filtroEntra, filtroEsce, programma, taglia } from './dissolvenza.js';
 import { chiEsce } from './transizioni.js';
 import { ancora, confineGriglia, liveVuoto, spostaScivolate, ultimoSullaFrase, zeroDaFase, zeroDi } from './ancora.js';
+import { daFarEntrare } from './drop.js';
 import { N_CH_MIXER, applicaMessaggioCh, chNeutro, guadagnoLivello } from './mixer.js';
 import { guasto, sicuro } from './guasto.js';
 
@@ -531,9 +532,19 @@ async function preparaEntra({ codice, nome }) {
   return { c };
 }
 
+// Il drop che segue (drop.js) si compila insieme alla salita: se è rotto lo dico subito, non a fine conto.
+async function preparaPoi(m) {
+  if (!m.poi) return null;
+  const p = await preparaEntra(m.poi.msg);
+  if (p.errore) return { errore: `la scena che viene dopo: ${p.errore}` };
+  m.poi.c = p.c;
+  return preparaPoi(m.poi.msg);
+}
+
 async function entra(m) {
   const p = await preparaEntra(m);
-  return p.errore ? p : applicaEntra(m, p.c);
+  if (p.errore) return p;
+  return (await preparaPoi(m)) ?? applicaEntra(m, p.c);
 }
 
 // Il confine in cui entra o esce qualcosa «tra N cicli»: il primo punto non ancora passato della griglia da N, contata dall'uno.
@@ -543,7 +554,7 @@ const vuotoAdesso = () => liveVuoto(livelli, rip.prossimoConfine());
 const confineLancio = (cicli) => (vuotoAdesso() ? rip.prossimoConfine() : confineTra(cicli));
 
 // `daFisso`: il ciclo d'arrivo deciso da chi manda un gruppo (PLAY): vale per tutti allo stesso modo.
-function applicaEntra({ codice, nome, provenienza, ch = null, drum, cicli = 1, scritto = false, volume, dissolvenza, coda, inizio, subito = false, griglia = 0, beat = null, alle = null, rampa = null, transizione = null, unico = false, inFrase = false, fase }, c, daFisso = null) {
+function applicaEntra({ codice, nome, provenienza, ch = null, drum, cicli = 1, scritto = false, volume, dissolvenza, coda, inizio, subito = false, griglia = 0, beat = null, alle = null, rampa = null, transizione = null, unico = false, inFrase = false, fase, poi = null, auto = false }, c, daFisso = null) {
   // subito (il riser del fader): entra dal primo punto non ancora programmato, senza aspettare il confine del ciclo
   // (con una griglia — i colpi — entra sul primo punto della griglia)
   const vuoto = !subito && vuotoAdesso(); // va chiesto prima di toccare i livelli: un rimpiazzo li farebbe sembrare usciti
@@ -554,6 +565,8 @@ function applicaEntra({ codice, nome, provenienza, ch = null, drum, cicli = 1, s
   l.ch = ch ?? null; // il CH (CH1…CH8) in cui sta: l'identità del livello è CH + nome, la stessa clip in due CH = due livelli
   l.beat = beat; // il beat porta con sé le sue scene (◀ ▶ li scorrono) e quello da cui parte: { base, indice, scene }
   l.drum = !!drum; // una clip segnata «· drum»: sotto la sua card c'è l'onda (come per il beat)
+  l.auto = !!auto; // un drop entrato da solo: STOP lo può ancora trattenere finché non comincia
+  l.poi = poi?.c ? { da: da + poi.dopo, m: poi.msg, c: poi.c } : null;
   if (vuoto) {
     ancoraFrase = da; // a live vuoto la frase riparte da 1 con chi entra
     pubblicaMappa();
@@ -565,6 +578,9 @@ function applicaEntra({ codice, nome, provenienza, ch = null, drum, cicli = 1, s
   const scambi = [];
   for (const vecchio of livelli) {
     if (vecchio.nome !== l.nome || (vecchio.ch ?? null) !== l.ch || vecchio.a <= da) continue;
+    // la stessa salita riscritta non sposta il drop; ogni altra scena mandata a mano lo annulla (vince il gesto)
+    if (vecchio.poi && l.poi && vecchio.beat?.base === beat?.base && vecchio.beat?.indice === beat?.indice && da < vecchio.poi.da) l.poi.da = vecchio.poi.da;
+    vecchio.poi = null;
     // un cambio già in attesa (non è ancora entrato) viene sostituito dal nuovo: non suona mai, e il nuovo prende il suo posto
     if (vecchio.da >= da) {
       vecchio.a = vecchio.da;
@@ -593,6 +609,7 @@ function applicaEntra({ codice, nome, provenienza, ch = null, drum, cicli = 1, s
   if (unico && l.ch !== null) {
     for (const v of livelli) {
       if ((v.ch ?? null) !== l.ch || v.nome === l.nome || v.a <= da) continue;
+      v.poi = null;
       if (v.da >= da) {
         v.a = v.da; // era in attesa: non suona mai
         annullaIngresso(v, false);
@@ -606,7 +623,7 @@ function applicaEntra({ codice, nome, provenienza, ch = null, drum, cicli = 1, s
   // con il passa-alto che parte da `hz` (lo scambio dei bassi: la cassa del vecchio se ne va con tutto il resto)
   const tr = transizioneDi(transizione);
   const altri = tr ? chiEsce(livelli, { da, nuovo: l.id, tieni: tr.tieni }) : [];
-  for (const v of altri) v.a = da + tr.cicli;
+  for (const v of altri) (v.a = da + tr.cicli), (v.poi = null);
   if (Number.isFinite(inizio)) l.inizio = Math.max(0, Math.min(codice.length, inizio));
   if (Array.isArray(coda)) l.coda = coda.filter((t) => leggiVoce(t)).map((t) => leggiVoce(t).testo); // quella scritta nella sezione vince
   if (l.coda.length || globali.size) metteCoda(l);
@@ -662,6 +679,47 @@ function annullaAttese() {
   return { annullati: entrate.length + uscite.length };
 }
 
+// --- il drop (drop.js) ---
+
+// A ogni giro, prima di programmare: il drop di una salita arrivata quasi in fondo diventa un livello vero, sul suo ciclo esatto.
+function faiEntrareDrop() {
+  if (!LIVE || rip.fine === null) return;
+  for (const l of daFarEntrare(livelli, rip.fine)) {
+    const { da, m, c } = l.poi;
+    l.poi = null;
+    applicaEntra(m, c, Math.max(da, rip.prossimoConfine()));
+  }
+}
+
+// STOP con un drop in arrivo: se ne va solo lui, la salita resta.
+function tieniDrop() {
+  if (!rip.mappa) return { tenuti: [] };
+  const soglia = Math.max(rip.ciclo(ac.currentTime), rip.fine ?? -Infinity);
+  const tenuti = [];
+  const segna = (ch, beat) => tenuti.push({ ch, base: beat.base, indice: beat.indice });
+  for (const l of livelli.filter((x) => x.auto && x.a === Infinity && x.da > soglia)) {
+    segna(l.ch, l.beat);
+    l.a = l.da;
+    l.poi = null;
+    annullaIngresso(l, true);
+  }
+  for (const l of livelli.filter((x) => x.poi && x.a === Infinity)) {
+    segna(l.ch, l.poi.m.beat);
+    l.poi = null;
+  }
+  if (tenuti.length) aggiornaLivelli();
+  return { tenuti };
+}
+
+// R con un drop in arrivo: entra alla prossima battuta (mai prima che la salita abbia suonato un ciclo).
+function anticipaDrop(ch) {
+  const l = livelli.find((x) => x.poi && x.a === Infinity && x.ch === ch);
+  if (!l) return {};
+  l.poi.da = Math.min(l.poi.da, Math.max(confineTra(1), l.da + 1));
+  aggiornaLivelli();
+  return { da: l.poi.da };
+}
+
 // --- paracadute "CUTX, scelgo te!" ---
 // Al battito successivo esce tutto ed entra il codice di emergenza, subito. I livelli tolti si
 // conservano: la seconda volta escono il paracadute e rientrano loro, al ciclo successivo.
@@ -712,6 +770,7 @@ function riprendiDalParacadute(dissolvenza) {
 function togli(id, dissolvenza, subito = false, griglia = 0, cicli = 1, daFisso = null) {
   const l = livelli.find((x) => x.id === id);
   if (!l) return;
+  l.poi = null; // la salita se ne va: il suo drop con lei
   if (subito && l.a === Infinity) {
     l.a = griglia ? Math.max(l.da, battitoDopo(griglia)) : rip.fine ?? rip.ciclo(ac.currentTime); // smette di essere programmato adesso (o sulla griglia)
     return aggiornaLivelli();
@@ -742,7 +801,10 @@ function riprendi(id) {
 async function gruppo({ cicli = 1, entrate = [], uscite = [] }) {
   if (!rip.mappa) return { errore: 'il live si sta ancora avviando: riprova tra un attimo' };
   const pronte = [];
-  for (const m of entrate) pronte.push(await preparaEntra(m));
+  for (const m of entrate) {
+    const p = await preparaEntra(m);
+    pronte.push(p.errore ? p : (await preparaPoi(m)) ?? p);
+  }
   const da = confineLancio(cicli);
   const risposte = entrate.map((m, k) => (pronte[k].errore ? { errore: pronte[k].errore } : applicaEntra(m, pronte[k].c, da)));
   for (const u of uscite) togli(u.livello, u.dissolvenza, false, 0, 1, da);
@@ -809,6 +871,8 @@ const descrivi = (l) => ({
   muto: l.muto,
   scritto: l.scritto,
   beat: l.beat ?? null,
+  auto: !!l.auto,
+  poi: l.poi ? { da: l.poi.da, base: l.poi.m.beat.base, indice: l.poi.m.beat.indice } : null,
   batteria: eNomeBeat(l.nome) || !!l.drum, // beat o clip «· drum»: sotto c'è l'onda LED (non eBeatVera: quella tratta da beat anche la prima clip melodica)
   sfuma: l.sfuma,
   primo: l.primo ?? null,
@@ -1151,6 +1215,7 @@ function giro() {
   ultimoGiro = ora;
   // ogni passo per conto suo: un guasto in uno non ferma gli altri (e soprattutto non ferma il suono)
   if (!LIVE) sicuro(`${RUOLO} · segui il live`, seguiLive);
+  sicuro(`${RUOLO} · drop`, faiEntrareDrop);
   sicuro(`${RUOLO} · giro`, () => rip.tick());
   sicuro(`${RUOLO} · pulizia`, pulisci);
   sicuro(`${RUOLO} · code`, ripulisciCode);
@@ -1462,6 +1527,10 @@ async function ricevi(da, m) {
       return togli(m.livello, m.dissolvenza, m.subito, Number(m.griglia) || 0, Number(m.cicli) || 1);
     case 'riprendi':
       return riprendi(m.livello);
+    case 'tieni-drop':
+      return manda(da, { tipo: 'risposta', ...(LIVE ? tieniDrop() : { tenuti: [] }), id: m.id });
+    case 'anticipa-drop':
+      return manda(da, { tipo: 'risposta', ...(LIVE ? anticipaDrop(m.ch) : {}), id: m.id });
     case 'annulla-attese':
       return manda(da, { tipo: 'risposta', ...(LIVE ? annullaAttese() : { annullati: 0 }), id: m.id });
     case 'gruppo': {

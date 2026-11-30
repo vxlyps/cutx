@@ -37,9 +37,10 @@ import { arrotondaBpm, bpmDi, cicloDi, cpsAl, epocaDi, fraseDi, numeroDiFrase, t
 import { Pila } from './pila.js';
 import { chiediNome, conferma, dialogoAperto } from './dialogo.js';
 import * as B from './brano.js';
+import { conPoi } from './drop.js';
 import { guadagnoProva, provaDaEffettoCh } from './mixer.js';
 import { ereditaRighe } from './controller-mani.js';
-import { ENTRA_TRA_BASE, StatoCanali, guardiaTrack, senzaCanale, canaliPredefiniti, chDelTipo, chDelLivello as chDelLivelloPuro, chDellaBeat, gainFader, indiceFree, leggiCanali, ordineCue } from './canali.js';
+import { ENTRA_TRA_BASE, StatoCanali, guardiaTrack, senzaCanale, canaliPredefiniti, chDelTipo, chDelLivello as chDelLivelloPuro, chDellaBeat, gainFader, indiceFree, idScena, leggiCanali, ordineCue } from './canali.js';
 import { Griglia } from './griglia.js';
 import { Nano } from './nano.js';
 import { PaginaCanali } from './impostazioni-canali.js';
@@ -413,14 +414,14 @@ function preparaLive(pezzo = null) {
   const { codice: senzaCoda, coda } = separaCoda(codice);
   // una scena del beat: se il beat suona già, la coda e il volume dei suoi livelli restano com'erano (le manopole contano)
   // armare il drop: se un cambio di scena aspetta la fine della frase, il pezzo entra insieme a lui
-  const alle = p.beat ? null : statoBeat().pendente?.da ?? null;
+  const alle = p.beat ? null : statoBeat().pendente?.da ?? statoBeat().suona?.poi?.da ?? null;
   const nomeLive = p.provenienza === 'scratch' && p.nome === 'scratch' ? nomeLiberoNuovo() : p.nome;
   const msg = { tipo: 'entra', scritto: p.scritto, beat: p.beat, alle, codice: senzaCoda, coda: ereditaCoda(chDelPezzo(p), coda, !!p.beat, senzaCoda), inizio, nome: nomeLive, provenienza: p.provenienza, ch: chDelPezzo(p), unico: chDelPezzo(p) !== indiceFree(canaliConfig), drum: p.drum, cicli: entraTra, volume: p.volume, dissolvenza: dissolvenza(dissEntra) };
   if (pass) {
     Object.assign(msg, { rampa: pass.rampa ?? undefined, dissolvenza: pass.dissolvenza, transizione: pass.transizione });
     messaggi.push(pass.testo);
   }
-  return { msg, p, daCue, nomeLive, messaggi, passaggio: pass };
+  return { msg: conPoi(msg, dissolvenza(0)), p, daCue, nomeLive, messaggi, passaggio: pass };
 }
 
 // Il BEAT di un altro brano mentre un beat suona: è un passaggio. null se non lo è (stesso brano, scratch, niente che suona).
@@ -484,7 +485,7 @@ async function muoviScena(delta) {
   // il tempo del set è quello che suona adesso: il setcpm del brano non lo riporta indietro
   const pre = B.senzaTempo(m.codice.slice(0, m.inizio));
   const { codice: senzaCoda, coda } = separaCoda(pre + m.codice.slice(m.inizio));
-  const r = await live.richiesta({
+  const r = await live.richiesta(conPoi({
     tipo: 'entra',
     ch: chDellaBeat(canaliConfig),
     beat: { base, indice: k, scene },
@@ -495,7 +496,7 @@ async function muoviScena(delta) {
     provenienza: `${base} ◆${k + 1}`,
     cicli: entraTra,
     dissolvenza: dissolvenza(dissEntra),
-  });
+  }, dissolvenza(0)));
   mostraErrore(r.errore, 'live');
   if (!r.errore) entraTraUsato();
   return r.errore ? r : { scena: m.nome, indice: k };
@@ -504,10 +505,12 @@ async function muoviScena(delta) {
 // Cosa dice il beat al CUE (per le card delle scene) e al controller (per lo specchio).
 function mostraBeat() {
   const { suona, pendente } = statoBeat();
-  const dove = pendente && mappa ? numeroDiFrase(pendente.da, mappa.ancoraFrase ?? 0, preferenze.lunghezzaFrase) : null;
+  const drop = pendente ? null : suona?.poi ?? null; // il drop che entrerà da solo
+  const quando = pendente?.da ?? drop?.da ?? null;
+  const dove = quando !== null && mappa ? numeroDiFrase(quando, mappa.ancoraFrase ?? 0, preferenze.lunghezzaFrase) : null;
   cue.aggiornaBeat(
     suona || pendente
-      ? { base: (suona ?? pendente).beat.base, indice: suona ? suona.beat.indice : null, pendente: pendente ? pendente.beat.indice : null, dove }
+      ? { base: (suona ?? pendente).beat.base, indice: suona ? suona.beat.indice : null, pendente: pendente ? pendente.beat.indice : drop?.indice ?? null, dove }
       : null,
   );
 }
@@ -1249,7 +1252,10 @@ async function eseguiCanali(effetti) {
       const prep = preparaLive({ ...pezzo, ch: e.ch });
       if (!prep.msg) statoCanali.canali[e.ch].attesa = null;
       else entrate.push({ e, prep });
+    } else if (e.tipo === 'anticipa') {
+      live.richiesta({ tipo: 'anticipa-drop', ch: e.ch });
     } else if (e.tipo === 'annulla') {
+      if (e.auto) continue; // il drop automatico non è ancora un livello: lo annulla chi entra o esce al suo posto
       const ciclo = cicloAdesso();
       if (e.quale === 'out') {
         // l'uscita in attesa: il livello che stava uscendo torna a suonare (anche senza dissolvenza)
@@ -1299,6 +1305,18 @@ async function cueBranoVerso(verso) {
 // in attesa, con la sua rampa di tempo). Lo decide il motore, in un colpo solo: sa da quando parte ogni entrata e ogni sfumata, e quello che è già
 // cominciato (una transizione partita) va avanti.
 async function stopNano() {
+  // con un drop in arrivo STOP trattiene solo lui: resta armato in NEXT, e il resto non si tocca
+  if (!inTest && livelliLive.some((l) => l.a === null && (l.poi || (l.auto && l.da > cicloAdesso())))) {
+    const { tenuti = [] } = await live.richiesta({ tipo: 'tieni-drop' });
+    for (const t of tenuti) {
+      if (statoCanali.canali[t.ch]?.attesa?.auto) statoCanali.canali[t.ch].attesa = null;
+      if (statoCanali.scelta(t.ch) !== idScena(t.base, t.indice)) statoCanali.alternaId(idScena(t.base, t.indice));
+    }
+    if (tenuti.length) {
+      cue.avviso(it.nano.dropTrattenuto);
+      return aggiornaCanali();
+    }
+  }
   const avevaScelte = statoCanali.canali.some((c) => c.scelte.size > 0);
   const avevaAttese = statoCanali.annullaTutte().length > 0 || avevaScelte || !!passaggio;
   passaggio = null;

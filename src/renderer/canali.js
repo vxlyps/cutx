@@ -276,14 +276,15 @@ export class StatoCanali {
   annullaAttesa(i) {
     const c = this.canali[i];
     const quale = c.attesa.tipo;
+    const auto = !!c.attesa.auto;
     c.attesa = null;
-    return { tipo: 'annulla', ch: i, quale };
+    return { tipo: 'annulla', ch: i, quale, ...(auto ? { auto } : {}) };
   }
 
   // GO: la clip in NEXT entra al prossimo «entra tra». Ripremuto mentre aspetta: annulla.
   go(i, { annullando = true } = {}) {
     const c = this.canali[i];
-    if (c.attesa?.tipo === 'go') return annullando ? [this.annullaAttesa(i)] : [];
+    if (c.attesa?.tipo === 'go' && !c.attesa.auto) return annullando ? [this.annullaAttesa(i)] : [];
     const alt = this.next(i);
     if (!alt || alt.id === OUT_ID) return [{ tipo: 'avviso', ch: i, testo: `niente in NEXT per CH${i + 1} ${this.config[i].nome}` }];
     if (this.suonaId(i, alt.id)) return []; // è già quella che suona
@@ -299,17 +300,26 @@ export class StatoCanali {
   // 'LIVE' (NEXT è già quello che suona: niente da fare) · '' (CH vuoto, niente da mandare).
   azioneR(i) {
     const c = this.canali[i];
-    if (c.attesa) return 'ANNULLA';
+    if (this.dropInArrivo(i)) return 'ORA';
+    if (c.attesa && !c.attesa.auto) return 'ANNULLA';
     const n = this.next(i);
     if (!n) return '';
     if (n.id === OUT_ID) return c.suona ? 'OUT' : '';
     return this.suonaId(i, n.id) ? 'LIVE' : 'GO';
   }
 
+  // Un drop sta per entrare da solo e non ho scelto altro: R lo anticipa (STOP lo trattiene).
+  dropInArrivo(i) {
+    const c = this.canali[i];
+    const scelta = this.scelta(i);
+    return !!c.attesa?.auto && (!scelta || scelta === c.attesa.alt.id);
+  }
+
   // R (premuto e rilasciato in meno di 1 s): UN tasto solo, fa quello che dice la parola sul tasto (azioneR).
   premiR(i) {
     const c = this.canali[i];
-    if (c.attesa) return [this.annullaAttesa(i)];
+    if (this.dropInArrivo(i)) return [{ tipo: 'anticipa', ch: i }];
+    if (c.attesa && !c.attesa.auto) return [this.annullaAttesa(i)];
     const azione = this.azioneR(i);
     if (azione === 'OUT') return this.out(i);
     if (azione === 'GO') return this.go(i, { annullando: false });
@@ -455,7 +465,9 @@ export class StatoCanali {
         if (nome === this.brano?.nome) c.zona = null;
       }
       if (this.adesso() - c.attesaMs < ATTESA_MS) return; // ho appena chiesto qualcosa: lo dice il motore tra poco
-      if (prossimo) c.attesa = { tipo: 'go', alt: alt(prossimo), da: prossimo.da };
+      const conDrop = mie.find((l) => l.poi && l.a === null);
+      if (prossimo) c.attesa = { tipo: 'go', alt: alt(prossimo), da: prossimo.da, ...(prossimo.auto ? { auto: true } : {}) };
+      else if (conDrop) c.attesa = { tipo: 'go', alt: alt({ nome: conDrop.nome, provenienza: `${conDrop.poi.base} ◆${conDrop.poi.indice + 1}` }), da: conDrop.poi.da, auto: true };
       else if (suonaL && suonaL.a !== null && suonaL.a > ciclo) c.attesa = { tipo: 'out', da: suonaL.a };
       else c.attesa = null;
     });

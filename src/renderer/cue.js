@@ -283,7 +283,7 @@ export class Cue {
       beat: {
         base: base === 'scratch' ? 'scratch' : nomeBrano,
         indice: k,
-        scene: scene.map((m, j) => ({ nome: m.nome, codice: B.codiceScena(modello, j).codice, inizio: B.codiceScena(modello, j).inizio })),
+        scene: scene.map((m, j) => ({ nome: m.nome, codice: B.codiceScena(modello, j).codice, inizio: B.codiceScena(modello, j).inizio, poi: m.info?.poi, volume: m.info?.volume })),
       },
       scena: { nome: scene[k].nome, i: k, n: scene.length },
       volume: scene[k].info?.volume,

@@ -884,3 +884,18 @@ test('dopo STOP la manopola ferma nella stessa zona riarma al prossimo tocco', (
   s.scegli(2, 0.51);
   assert.ok(s.armato(2), 'stessa zona di prima: riarma');
 });
+
+test('il drop in arrivo: NEXT lo mostra, R dice ORA e lo anticipa; con un\'altra scelta R fa GO', () => {
+  const s = new StatoCanali();
+  s.impostaBrano({ nome: 'r', bpm: 140, beat: { scene: [{ nome: 'salita' }, { nome: 'drop' }, { nome: 'break' }] }, sezioni: [] });
+  const salita = { nome: 'beat', provenienza: 'r ◆1', ch: 0, da: 0, a: null, poi: { da: 4, base: 'r', indice: 1 } };
+  s.sincronizza([salita], 1);
+  assert.equal(s.canali[0].attesa.auto, true);
+  assert.equal(s.canali[0].attesa.alt.nome, 'drop');
+  assert.equal(s.canali[0].attesa.da, 4);
+  assert.equal(s.azioneR(0), 'ORA');
+  assert.deepEqual(s.premiR(0), [{ tipo: 'anticipa', ch: 0 }]);
+  s.scegliAlt(0, 3);
+  assert.equal(s.azioneR(0), 'GO');
+  assert.deepEqual(s.premiR(0).map((e) => [e.tipo, e.auto ?? false]), [['annulla', true], ['go', false]]);
+});

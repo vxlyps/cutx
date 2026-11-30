@@ -776,6 +776,7 @@
   "nano": {
     "stop": "attese annullate",
     "stopNiente": "niente in attesa",
+    "dropTrattenuto": "drop trattenuto · R lo lancia",
     "prossimo": "PROSSIMO · {nome}",
     "prossimoModificato": "PROSSIMO ha modifiche: ripremi TRACK per buttarle",
     "nessunBrano": "nessun altro brano da aprire",
