@@ -25,14 +25,14 @@ test('i valori a gradini avanzano e si fermano sull\'ultimo', () => {
 test('il file dei colpi: gli otto predefiniti, nell\'ordine dei tasti', () => {
   const { colpi, errori } = leggiColpi(COLPI_PREDEFINITI);
   assert.deepEqual(errori, []);
-  assert.deepEqual(colpi.map((c) => c?.nome ?? null), ['roll', 'spezza', 'mezzo', 'doppio', 'indietro', null, 'sale', 'eco']);
-  assert.deepEqual(colpi.map((c) => c?.bersaglio ?? null), ['beat', 'beat', 'beat', 'beat', 'beat', null, 'livello', 'tutto']);
-  const roll = colpi[0];
+  assert.deepEqual(colpi.map((c) => c?.nome ?? null), ['sale', 'eco', 'vuoto', 'mezzo', 'roll', 'fiato', 'pulisci ch', 'pulisci tutto']);
+  assert.deepEqual(colpi.map((c) => c.bersaglio), ['livello', 'tutto', 'ritmo', 'beat', 'beat', 'tutto', 'pulisci', 'pulisci']);
+  const roll = colpi[4];
   assert.equal(roll.passi, 3);
   assert.deepEqual(vociAl(roll, 2), [{ chiave: 'ply', testo: '.ply(8)' }]);
-  assert.equal(colpi[1].voci.length, 2);
-  assert.equal(rigaGlobaleAl(colpi[7], 0), 'all(x => x.delay(.7).delayfeedback(.6))');
-  const sale = colpi[6];
+  assert.deepEqual(colpi.slice(6).map((c) => c.catena), ['canale', 'tutto']);
+  assert.equal(rigaGlobaleAl(colpi[1], 0), 'all(x => x.delay(.7).delayfeedback(.6))');
+  const sale = colpi[0];
   assert.equal(sale.base, 's("white*16").decay(.12).sustain(0)');
   assert.deepEqual(vociAl(sale, 4).map((v) => v.testo), ['.hpf(9000)', '.gain(.26)']);
   assert.equal(sale.passi, 5);
@@ -66,4 +66,17 @@ test('il vecchio colpi.cutx: solo la riga predefinita dello stop diventa un post
   for (const mio of ['stop · tutto · .gain(.1)', '// stop · tutto · .gain(0)', 'stop · tutto · .gain(0).lpf(200)']) assert.equal(aggiornaColpi(mio), mio);
   assert.deepEqual(leggiColpi(nuovo).colpi.map((c) => c?.nome ?? null), ['a', null, 'b']);
   assert.deepEqual(leggiColpi(nuovo).errori, []);
+});
+
+test('l\'ordine vecchio dei tasti diventa il nuovo, con le mie righe di sale, eco, mezzo e roll', () => {
+  const vecchio = ['// mio', 'roll · spina · .ply({3,6})', 'spezza · spina · .degradeBy(.4)', 'mezzo · spina · .slow(2)', 'doppio · spina · .fast(2)', 'indietro · spina · .rev()', 'stop · tutto · .gain(0)', 'sale · livello · s("white*8") · .hpf(900)', 'eco · tutto · .delay(.9)'].join('\n');
+  const { colpi, errori } = leggiColpi(aggiornaColpi(vecchio));
+  assert.deepEqual(errori, []);
+  assert.deepEqual(colpi.map((c) => c.nome), ['sale', 'eco', 'vuoto', 'mezzo', 'roll', 'fiato', 'pulisci ch', 'pulisci tutto']);
+  assert.equal(colpi[1].catena, '.delay(.9)');
+  assert.equal(colpi[4].catena, '.ply({3,6})');
+  assert.equal(colpi[3].bersaglio, 'beat');
+  assert.equal(aggiornaColpi(aggiornaColpi(vecchio)), aggiornaColpi(vecchio));
+  const mio = vecchio.replace('doppio', 'triplo');
+  assert.ok(!aggiornaColpi(mio).includes('vuoto'), 'un ordine cambiato a mano non si tocca');
 });

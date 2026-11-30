@@ -784,6 +784,7 @@
     "recSoloSynth": "REC vale nel SYNTH"
   },
   "cue": {
+    "pulisciChi": "pulisci: nessun canale in mano",
     "entraTra1": "entra tra 1 ciclo",
     "entraTra": "entra tra {n} cicli",
     "scenaInArrivo": "«{nome}» → {n}",

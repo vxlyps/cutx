@@ -378,10 +378,12 @@ function micro(l, ciclo) {
 }
 
 // Le righe globali (il fader, i colpi «su tutto»): all(x => x.lpf(1920)). Il motore le mette su ogni livello, dopo la sua coda.
-const globali = new Map(); // chiave → riga
+// Il VUOTO è una riga come le altre, ma vale solo per i canali che nomina (e lo dice).
+const globali = new Map(); // chiave → { riga, ch: canali o null (tutti) }
+const globaliPer = (l) => [...globali.values()].filter((g) => !g.ch || g.ch.includes(l.ch)).map((g) => g.riga);
 let breakFattore = 1; // il «break» del fader: tutti le clip tranne il beat (per ora il primo livello) a questa frazione del volume
 function mandaGlobali() {
-  const righe = [...globali.values()];
+  const righe = [...globali.values()].map((g) => (g.ch ? `${g.riga} // drum e bass` : g.riga));
   manda('controllo', { tipo: 'globali', righe });
   manda('uscita', { tipo: 'globali', righe: righe.filter((r) => !/\/\/ mano\s*$/.test(r)) }); // la riga delle mani (sperimentale) per ora non va sul proiettore
 }
@@ -395,7 +397,8 @@ function metteCoda(l) {
     l.codaErrore = r0.errore; // continua la versione di prima
     return;
   }
-  const r = globali.size ? applicaGlobali(r0.pattern, limitaGlobali([...globali.values()], l.codice, l.coda)) : r0;
+  const mie = globaliPer(l);
+  const r = mie.length ? applicaGlobali(r0.pattern, limitaGlobali(mie, l.codice, l.coda)) : r0;
   if (r.errore) {
     l.codaErrore = `riga globale: ${r.errore}`;
     return;
@@ -887,7 +890,8 @@ const guadagni = new Map(); // id → { orbita, gain }
 const mixer = Array.from({ length: N_CH_MIXER }, chNeutro);
 const chDi = (l) => (Number.isInteger(l.ch) ? mixer[l.ch] ?? null : null);
 let masterVoluto = 1; // il volume generale del live, come l'ha chiesto l'ultima volta il controller
-let tagliato = false; // lo stop dei colpi è premuto: tutto è tagliato finché non torna l'1
+let taglio = null; // il VUOTO: { ch: [canali], quando: null finché è premuto, poi l'istante in cui torna il suono }
+const eTagliato = (ch) => !!taglio && taglio.ch.includes(ch) && (taglio.quando === null || taglio.quando > ac.currentTime);
 function guadagnoDi(l) {
   if (!guadagni.has(l.id)) {
     const controller = getSuperdoughAudioController();
@@ -898,20 +902,22 @@ function guadagnoDi(l) {
     const lp = new BiquadFilterNode(ac, { type: 'lowpass', frequency: ac.sampleRate / 2, Q: 0.707 });
     const hp = new BiquadFilterNode(ac, { type: 'highpass', frequency: 0, Q: 0.707 });
     const fade = new GainNode(ac, { gain: 1 });
-    const taglio = new GainNode(ac, { gain: tagliato ? 0 : 1 }); // lo «stop» come su un mixer: taglia tutto subito, a riposo è l'identità
+    const interruttore = new GainNode(ac, { gain: eTagliato(l.ch) ? 0 : 1 }); // il VUOTO come su un mixer: taglia subito, a riposo è l'identità
+    // chi nasce a rilascio già deciso (il drop che entra sull'1) deve tornare insieme agli altri, non restare muto
+    if (eTagliato(l.ch) && taglio.quando !== null) interruttore.gain.setTargetAtTime(1, taglio.quando, 0.003);
     const micro = new GainNode(ac, { gain: 1 }); // la micro-dissolvenza del cambio ritmico della coda (a riposo è l'identità)
     o.output.disconnect();
     o.output.connect(lp);
     lp.connect(hp);
     hp.connect(gain);
-    gain.connect(taglio);
-    taglio.connect(fade);
+    gain.connect(interruttore);
+    interruttore.connect(fade);
     fade.connect(micro);
     controller.output.connectToDestination(micro, [0, 1]);
     // l'orecchio della striscia viva: il suono vero del livello (dopo effetti, volume e dissolvenza); solo una presa, non è nella catena
     const analisi = new AnalyserNode(ac, { fftSize: 4096, smoothingTimeConstant: 0 });
     micro.connect(analisi);
-    guadagni.set(l.id, { orbita, gain, lp, hp, taglio, fade, micro, analisi });
+    guadagni.set(l.id, { orbita, ch: l.ch, gain, lp, hp, taglio: interruttore, fade, micro, analisi });
   }
   return guadagni.get(l.id);
 }
@@ -924,12 +930,13 @@ function applicaGuadagni() {
     g.gain.gain.setTargetAtTime(guadagnoLivello(l, chDi(l), rompi), ac.currentTime, SFUMATA_S); // volume della clip × del CH × break
   }
 }
-// Lo stop come su un mixer. giù: i GainNode di taglio vanno a zero in pochi ms; su: tornano a uno al ciclo `ciclo` (o subito).
-function tagliaTutto(giu, ciclo = null) {
-  tagliato = giu || (ciclo !== null && ciclo > (rip.ciclo(ac.currentTime) ?? 0));
+// Il VUOTO come su un mixer, solo sui canali `ch`. giù: i GainNode di taglio vanno a zero in pochi ms; su: tornano a uno al ciclo `ciclo` (o subito).
+function tagliaCanali(giu, ch, ciclo = null) {
   const ora = ac.currentTime;
   const quando = giu || ciclo === null || !rip.mappa ? ora : Math.max(ora, rip.tempo(ciclo));
+  taglio = { ch, quando: giu ? null : quando };
   for (const g of guadagni.values()) {
+    if (!ch.includes(g.ch)) continue;
     const p = g.taglio.gain;
     p.cancelScheduledValues(ora);
     p.setValueAtTime(p.value, ora);
@@ -939,7 +946,6 @@ function tagliaTutto(giu, ciclo = null) {
       p.setTargetAtTime(1, quando, 0.003);
     }
   }
-  if (!giu) setTimeout(() => (tagliato = false), Math.max(0, (quando - ora) * 1000) + 100);
 }
 
 // Il guardiano: ogni livello entra al suo volume con una micro-dissolvenza (3 ms: scende a zero un attimo prima del suo primo suono e
@@ -1347,9 +1353,9 @@ function stato() {
     zero: LIVE ? undefined : prova.zero ?? 0,
     mixer: LIVE ? mixer.map((c) => ({ ...c })) : undefined, // dopo un crash dell'interfaccia lo riprende da qui
     ricostruzioni,
-    globali: [...globali.values()],
+    globali: [...globali.values()].map((g) => g.riga),
     breakFattore,
-    tagliato,
+    tagliato: !!taglio && (taglio.quando === null || taglio.quando > ac.currentTime),
     ancoraFrase: LIVE ? ancoraFrase : undefined,
     inizioSet: LIVE ? inizioSet : undefined,
     master: LIVE ? masterVoluto : undefined,
@@ -1539,9 +1545,9 @@ async function ricevi(da, m) {
     }
     case 'globale': // una riga globale (all(x => …)) del fader o di un colpo; riga null la toglie
       // lo stop: taglia SUBITO tutto quello che suona (anche le note già partite), e al rilascio il suono torna sull'inizio della griglia (l'1)
-      if (m.taglio === 'giu') tagliaTutto(true);
-      else if (m.taglio === 'su') tagliaTutto(false, Number(m.griglia) > 0 ? battitoDopo(Number(m.griglia)) : null);
-      if (typeof m.riga === 'string' && m.riga.trim()) globali.set(String(m.chiave), m.riga.trim());
+      if (m.taglio === 'giu') tagliaCanali(true, m.ch ?? []);
+      else if (m.taglio === 'su') tagliaCanali(false, m.ch ?? [], Number(m.griglia) > 0 ? battitoDopo(Number(m.griglia)) : null);
+      if (typeof m.riga === 'string' && m.riga.trim()) globali.set(String(m.chiave), { riga: m.riga.trim(), ch: Array.isArray(m.ch) ? m.ch : null });
       else globali.delete(String(m.chiave));
       for (const l of livelli) {
         l.codaSporca = true;

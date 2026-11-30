@@ -136,18 +136,6 @@ export class PaginaController {
     }
     gSelect.onchange = () => c.azioni.colpiScegliGriglia?.(Number(gSelect.value));
     griglia.append(gTesto, gSelect);
-    const stop = crea('div', 'imp-riga');
-    const sTesto = crea('div', 'imp-testo');
-    sTesto.append(crea('span', '', 'stop torna'), crea('span', 'imp-nota', 'il vuoto prima del drop: rilasciando lo stop, tutto riparte sull\'1 della battuta (o, se preferisci, sul primo battito)'));
-    const sSelect = crea('select');
-    for (const [v, t] of [['battuta', 'sulla battuta (l\'1)'], ['battito', 'sul battito']]) {
-      const o = crea('option', '', t);
-      o.value = v;
-      o.selected = (c.azioni.stopTorna?.() ?? 'battuta') === v;
-      sSelect.append(o);
-    }
-    sSelect.onchange = () => c.azioni.stopScegli?.(sSelect.value);
-    stop.append(sTesto, sSelect);
     const elenco = crea('div', 'ctl-colpi-elenco');
     c.colpi.colpi.forEach((colpo, i) => {
       if (!colpo) return; // posto vuoto: gli altri tengono il numero del loro tasto

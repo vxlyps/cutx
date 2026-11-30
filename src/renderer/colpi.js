@@ -14,23 +14,26 @@
 
 export const PASSO_BATTITI = 2; // ogni quanti battiti avanza un valore a gradini
 export const SEPARATORE = ' · ';
-export const BERSAGLI = ['beat', 'tutto', 'livello'];
+export const BERSAGLI = ['beat', 'tutto', 'livello', 'ritmo', 'pulisci'];
+export const PULIZIE = ['canale', 'tutto'];
 
 export const COLPI_PREDEFINITI = `// colpi.cutx — una riga per colpo: nome · bersaglio · funzione Strudel
 // I primi otto sono i tasti della fila bassa del controller, da sinistra (DROP REPLACE REWIND FORWARD CYCLE STOP PLAY REC).
 // bersaglio: beat (le righe vanno nella coda del beat, o delle clip con la manopola tenuta premuta)
 //            tutto (una riga globale all(x => …) su ogni livello)
+//            ritmo (come tutto, ma solo sui canali drum e bass: taglia subito, al rilascio tornano sull'1)
 //            livello (un livello temporaneo: nome · livello · codice · catena)
+//            pulisci (un tocco toglie le righe di coda: nome · pulisci · canale, oppure tutto; ⌘Z le rimette)
 // {2,4,8} = valori a gradini: avanzano ogni 2 battiti finché tieni premuto.
 // Una riga con solo - lascia quel tasto vuoto.
-roll · beat · .ply({2,4,8})
-spezza · beat · .degradeBy(.4).sometimesBy(.3, x => x.ply(2))
-mezzo · beat · .slow(2)
-doppio · beat · .fast(2)
-indietro · beat · .rev()
--
 sale · livello · s("white*16").decay(.12).sustain(0) · .hpf({400,900,2000,4500,9000}).gain({.08,.12,.16,.2,.26})
 eco · tutto · .delay(.7).delayfeedback(.6)
+vuoto · ritmo · .gain(0)
+mezzo · beat · .slow(2)
+roll · beat · .ply({2,4,8})
+fiato · tutto · .hpf(300)
+pulisci ch · pulisci · canale
+pulisci tutto · pulisci · tutto
 `;
 
 // Una catena (.a(1).b(x => x.c(2))) → le sue chiamate, una per voce: [{ chiave, testo }]. null se non è una catena ben fatta.
@@ -84,8 +87,19 @@ export const espandi = (testo, k) => String(testo).replace(GRADINI, (_, g) => {
   return v[Math.min(Math.max(0, k), v.length - 1)];
 });
 
-// Lo «stop» non è più fra i colpi: in un file già creato quella riga, solo se è rimasta com'era di fabbrica, diventa un posto vuoto.
-export const aggiornaColpi = (testo) => String(testo).replace(/^stop · tutto · \.gain\(0\)(?=\r?$)/gm, '-');
+// Un file di prima della tappa 2: via la riga di fabbrica dello «stop» e, se l'ordine dei tasti è ancora quello vecchio, il file nuovo
+// (con le mie righe di sale, eco, mezzo e roll). Un ordine già cambiato a mano non si tocca.
+const ORDINE_VECCHIO = ['roll', 'spezza', 'mezzo', 'doppio', 'indietro', '-', 'sale', 'eco'];
+const DA_TENERE = ['sale', 'eco', 'mezzo', 'roll'];
+const nomeDi = (riga) => riga.trim().split(SEPARATORE)[0].trim();
+const eTasto = (riga) => !!riga.trim() && !riga.trim().startsWith('//');
+export const aggiornaColpi = (testo) => {
+  const pulito = String(testo).replace(/^stop · tutto · \.gain\(0\)(?=\r?$)/gm, '-');
+  const tasti = pulito.split('\n').filter(eTasto).map((r) => r.trim());
+  if (tasti.map(nomeDi).join() !== ORDINE_VECCHIO.join()) return pulito;
+  const mie = new Map(tasti.filter((r) => DA_TENERE.includes(nomeDi(r))).map((r) => [nomeDi(r), r.replace(' · spina · ', ' · beat · ')]));
+  return COLPI_PREDEFINITI.split('\n').map((r) => (eTasto(r) ? mie.get(nomeDi(r)) ?? r : r)).join('\n');
+};
 
 // Il file → { colpi, errori }. Ogni colpo: { nome, bersaglio, base, catena, voci, passi, riga }; un posto vuoto è null.
 export function leggiColpi(testo) {
@@ -103,6 +117,10 @@ export function leggiColpi(testo) {
       const errore = (m) => errori.push({ riga: i + 1, testo: r, errore: m });
       if (campi.length < 3 || !nome) return errore('servono almeno tre campi: nome · bersaglio · funzione');
       if (!BERSAGLI.includes(bersaglio)) return errore(`il bersaglio dev'essere ${BERSAGLI.join(', ')}`);
+      if (bersaglio === 'pulisci') {
+        if (!PULIZIE.includes(resto[0]) || resto.length > 1) return errore(`un colpo «pulisci» vuole: ${PULIZIE.join(' o ')}`);
+        return colpi.push({ nome, bersaglio, base: null, catena: resto[0], voci: [], passi: 1, riga: i + 1 });
+      }
       let base = null;
       let catena = resto.at(-1);
       if (bersaglio === 'livello') {

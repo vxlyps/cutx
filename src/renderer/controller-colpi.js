@@ -1,6 +1,7 @@
 // I colpi sui tasti della fila bassa (DROP … REC): si suonano tenendo premuto. Entrano sulla griglia (1/4 o 1/8, nelle impostazioni) e al rilascio tutto
 // torna esattamente a tempo sulla stessa griglia. Ogni colpo è codice visibile: una riga nella coda delle clip (beat), una riga globale all(x => …)
 // su tutto, o un livello temporaneo (il «sale»). Le definizioni stanno in colpi.cutx nello stash (colpi.js).
+// «ritmo» (il vuoto) tace i canali drum e bass; «pulisci» è un tocco solo.
 // Bersagli: un colpo da solo va sul beat (finché non c'è, il livello 1); con la manopola di una clip tenuta premuta va su quella clip (più manopole:
 // tutti); in pagina B va sul livello scelto. «tutto» e «livello» vanno sempre su tutto.
 import { gradinoMs, leggiColpi, rigaCodaAl, rigaGlobaleAl, vociAl } from './colpi.js';
@@ -22,13 +23,13 @@ export class GestoreColpi {
     return { colpi: this.colpi, errori };
   }
 
-  eStop(colpo) {
-    return colpo.nome === 'stop' && colpo.bersaglio === 'tutto';
+  // Il vuoto taglia subito e torna sull'1; gli altri entrano ed escono sulla griglia dei colpi.
+  eVuoto(colpo) {
+    return colpo.bersaglio === 'ritmo';
   }
 
-  // La griglia di rilascio: lo stop torna di default sull'1 della battuta (il vuoto prima del drop), gli altri sulla griglia ¼ o ⅛.
   grigliaRilascio(colpo) {
-    return colpo.nome === 'stop' && (this.c.azioni.stopTorna?.() ?? 'battuta') === 'battuta' ? 1 : this.griglia;
+    return this.eVuoto(colpo) ? 1 : this.griglia;
   }
 
   get griglia() {
@@ -67,13 +68,14 @@ export class GestoreColpi {
       if (colpo === null) return; // un tasto lasciato vuoto apposta: non fa e non dice niente
       if (!colpo) return c.riga(this.errori.length ? `colpo ${i + 1}: non assegnato (controlla colpi.cutx)` : `colpo ${i + 1}: non assegnato in colpi.cutx`);
       if (this.attivi.has(i)) return;
+      if (colpo.bersaglio === 'pulisci') return this.pulisci(colpo);
       // una manopola tenuta con un colpo: non è più un muto
       for (const s of c.push.values()) if (s.giu) s.usato = true;
       const stato = { colpo, k: 0, bersagli: [], prima: new Map(), timer: null, quando: c.ora() };
       this.attivi.set(i, stato);
       this.applica(stato, 0, true);
       if (colpo.passi > 1) this.avanza(stato);
-      c.toccata = { n: null, quando: c.ora(), testo: `COLPO · ${colpo.nome.toUpperCase()}${stato.bersagli.length ? ` · ${stato.bersagli.map((l) => l.nome).join(' + ')}${colpo.bersaglio === 'beat' && this.senzaBeat ? ' (non c\'è il beat)' : ''}` : colpo.bersaglio === 'tutto' ? ' · TUTTO' : ''}` };
+      c.toccata = { n: null, quando: c.ora(), testo: `COLPO · ${colpo.nome.toUpperCase()}${stato.bersagli.length ? ` · ${stato.bersagli.map((l) => l.nome).join(' + ')}${colpo.bersaglio === 'beat' && this.senzaBeat ? ' (non c\'è il beat)' : ''}` : colpo.bersaglio === 'tutto' ? ' · TUTTO' : this.eVuoto(colpo) ? ' · DRUM E BASS' : ''}` };
       c.azioni.scritta?.(c.toccata.testo);
       c.cambiato();
       return;
@@ -85,9 +87,19 @@ export class GestoreColpi {
     // un tocco più breve della griglia: il rilascio aspetta (l'entrata c'è stata, il ritorno parte dalla griglia dopo)
     const trascorso = c.ora() - stato.quando;
     const ms = this.grigliaMs() * (this.grigliaRilascio(stato.colpo) / this.griglia);
-    // lo stop non aspetta: taglia subito e al rilascio riparte all'1 (anche con un tocco brevissimo)
-    if (trascorso < ms && !this.eStop(stato.colpo)) c.imposta(() => this.togli(stato), ms - trascorso);
+    // il vuoto non aspetta: taglia subito e al rilascio torna sull'1 (anche con un tocco brevissimo)
+    if (trascorso < ms && !this.eVuoto(stato.colpo)) c.imposta(() => this.togli(stato), ms - trascorso);
     else this.togli(stato);
+    c.cambiato();
+  }
+
+  // Un tocco: via le righe di coda del canale che ho in mano (il FOCUS, o il livello scelto), o di tutti.
+  pulisci(colpo) {
+    const c = this.c;
+    const inMano = c.azioni.maniAttiva?.() ? { ch: c.focusCH } : { id: this.bersagliBeat()[0]?.id ?? null };
+    c.azioni.pulisciCode?.(colpo.catena === 'tutto' ? { tutto: true } : inMano);
+    c.toccata = { n: null, quando: c.ora(), testo: colpo.nome.toUpperCase() };
+    c.azioni.scritta?.(c.toccata.testo);
     c.cambiato();
   }
 
@@ -115,10 +127,10 @@ export class GestoreColpi {
     const { colpo } = stato;
     const a = this.c.azioni;
     const griglia = this.griglia;
-    if (colpo.bersaglio === 'tutto') {
-      // lo stop taglia SUBITO, come su un mixer (la riga resta visibile); gli altri entrano sulla griglia
-      if (this.eStop(colpo)) a.globale?.(`colpo:${colpo.nome}`, rigaGlobaleAl(colpo, k), 0, 'giu');
-      else a.globale?.(`colpo:${colpo.nome}`, rigaGlobaleAl(colpo, k), griglia);
+    if (this.eVuoto(colpo)) {
+      a.globale?.(`colpo:${colpo.nome}`, rigaGlobaleAl(colpo, k), 0, 'giu', a.chRitmo?.() ?? []); // la riga si vede, il taglio è subito
+    } else if (colpo.bersaglio === 'tutto') {
+      a.globale?.(`colpo:${colpo.nome}`, rigaGlobaleAl(colpo, k), griglia);
     } else if (colpo.bersaglio === 'livello') {
       a.livelloTemp?.(`colpo:${colpo.nome}`, { nome: colpo.nome, codice: colpo.base, coda: vociAl(colpo, k).map((v) => v.testo) }, griglia);
     } else {
@@ -139,7 +151,8 @@ export class GestoreColpi {
     const { colpo } = stato;
     const a = this.c.azioni;
     const griglia = this.grigliaRilascio(colpo);
-    if (colpo.bersaglio === 'tutto') a.globale?.(`colpo:${colpo.nome}`, null, griglia, this.eStop(colpo) ? 'su' : null);
+    if (this.eVuoto(colpo)) a.globale?.(`colpo:${colpo.nome}`, null, griglia, 'su', a.chRitmo?.() ?? []);
+    else if (colpo.bersaglio === 'tutto') a.globale?.(`colpo:${colpo.nome}`, null, griglia);
     else if (colpo.bersaglio === 'livello') a.livelloTemp?.(`colpo:${colpo.nome}`, null, griglia);
     else {
       for (const l of stato.bersagli) {

@@ -614,18 +614,37 @@ function togliLivello(id = pila.selezionato ?? undefined) {
   live.manda({ tipo: 'togli', livello: l.id, dissolvenza: dissolvenza(preferenze.dissolvenzaUscita ?? 0) });
 }
 
-// Pulisci coda: le righe del livello se ne vanno (il volume resta). ⌘Z le rimette.
+// Pulisci coda: le righe dei livelli se ne vanno (il volume resta). Un ⌘Z solo le rimette tutte.
 function pulisciCoda(id) {
-  const l = livelloVivo(id);
-  if (inTest || !l?.coda?.length) return;
-  const prima = [...l.coda];
-  scordaRigheCH(chDelLivello(l)); // le righe delle manopole di quel CH non tornano alla prossima clip
-  live.manda({ tipo: 'coda', livello: id, pulisci: true });
-  const rimetti = () => (livelloVivo(id) ? void live.manda({ tipo: 'coda', livello: id, pulisci: true, imposta: prima }) : false);
+  pulisciLivelli([livelloVivo(id)]);
+}
+// Il tasto PULISCI dei colpi: il canale in mano ({ ch }, o { id } di un suo livello), oppure { tutto } con anche le righe «tutto» delle manopole.
+function pulisciCode({ tutto = false, ch = null, id = null }) {
+  const l = id !== null ? livelloVivo(id) : null;
+  const canale = ch ?? (l ? chDelLivello(l) : null);
+  if (!tutto && canale === null) return void cue.avviso(it.cue.pulisciChi);
+  pulisciLivelli(tutto ? livelliLive.filter((x) => x.a === null && x.provenienza !== 'controller') : livelliDelCH(canale), tutto ? [...righeGlobaliMani] : []);
+}
+function pulisciLivelli(livelli, globali = []) {
+  const fatti = livelli.filter((l) => l?.coda?.length).map((l) => ({ id: l.id, ch: chDelLivello(l), nome: l.nome, prima: [...l.coda] }));
+  if (inTest || (!fatti.length && !globali.length)) return;
+  const togli = () => {
+    for (const f of fatti) {
+      scordaRigheCH(f.ch); // le righe delle manopole di quel CH non tornano alla prossima clip
+      if (livelloVivo(f.id)) live.manda({ tipo: 'coda', livello: f.id, pulisci: true });
+    }
+    for (const [chiave] of globali) globaleDelController(chiave, null);
+  };
+  togli();
   cronologia.registra({
-    etichetta: `coda di «${l.nome}»`,
-    annulla: rimetti,
-    rifai: () => (livelloVivo(id) ? void live.manda({ tipo: 'coda', livello: id, pulisci: true }) : false),
+    etichetta: fatti.length === 1 && !globali.length ? `coda di «${fatti[0].nome}»` : 'effetti puliti',
+    annulla: () => {
+      const vivi = fatti.filter((f) => livelloVivo(f.id));
+      for (const f of vivi) live.manda({ tipo: 'coda', livello: f.id, pulisci: true, imposta: f.prima });
+      for (const [chiave, riga] of globali) globaleDelController(chiave, riga);
+      return vivi.length || globali.length ? undefined : false;
+    },
+    rifai: togli,
   });
 }
 
@@ -1950,12 +1969,14 @@ function cambiaModoMani(id) {
   cue.avviso(it.mani.avvisoModo.replace('{modo}', r.nomeModo));
 }
 // Le righe globali del controller (fader, colpi «su tutto»). Quella del fader aspetta mentre la mano comanda il filtro.
-function globaleDelController(chiave, riga, griglia = 0, taglio = null) {
+const righeGlobaliMani = new Map(); // le righe «tutto» delle manopole (layer B): PULISCI TUTTO toglie anche quelle
+function globaleDelController(chiave, riga, griglia = 0, taglio = null, ch = null) {
+  if (chiave.startsWith('mani:')) riga ? righeGlobaliMani.set(chiave, riga) : righeGlobaliMani.delete(chiave);
   if (chiave === 'fader') {
     faderRiga = riga ?? null;
     if (maniControlla && maniCedeFader) return;
   }
-  live.manda({ tipo: 'globale', chiave, riga, griglia, taglio });
+  live.manda({ tipo: 'globale', chiave, riga, griglia, taglio, ch });
 }
 const mandaOndaNote = () => portaUscita?.postMessage({ tipo: 'onda-note', nomi: [...pila.inNote] }); // i livelli batteria che ho rimesso a note
 window.addEventListener('message', (e) => {
@@ -2498,11 +2519,12 @@ const controllerMidi = new Controller({
   },
   // il fader: righe globali all(x => …), il break e il riser (un livello di rumore che entra subito)
   faderEffetto: () => preferenze.controller?.fader, // una stringa (le versioni vecchie avevano { A, B }: non vale più, torna il filtro)
-  globale: (chiave, riga, griglia = 0, taglio = null) => globaleDelController(chiave, riga, griglia, taglio),
+  globale: (chiave, riga, griglia = 0, taglio = null, ch = null) => globaleDelController(chiave, riga, griglia, taglio, ch),
+  // i canali del VUOTO (quelli di drum e bass nella mappa dei CH) e il tasto PULISCI
+  chRitmo: () => [...new Set(['drum', 'bass'].map((tipo) => chDelTipo(canaliConfig, tipo)))],
+  pulisciCode: (che) => pulisciCode(che),
   // i colpi: righe di coda e livelli temporanei, sulla griglia scelta nelle impostazioni (1/4 o 1/8)
   colpiGriglia: () => preferenze.colpiGriglia ?? 0.25,
-  stopTorna: () => preferenze.stopTorna ?? 'battuta',
-  stopScegli: (v) => window.cutx.salvaPreferenze({ stopTorna: v }),
   colpiScegliGriglia: (v) => window.cutx.salvaPreferenze({ colpiGriglia: v }),
   ricaricaColpi: () => caricaColpi(),
   codaQ: (id, riga, griglia) => live.manda({ tipo: 'coda', livello: id, imposta: [riga], origine: 'manopola', griglia }),

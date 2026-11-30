@@ -474,11 +474,18 @@ test('pagina B: premere una manopola rimette quel parametro (toglie la riga dall
 });
 
 // --- i colpi ---
-import { COLPI_PREDEFINITI } from '../src/renderer/colpi.js';
 
-// lo stop non è più fra i predefiniti: chi lo vuole lo riscrive nel suo file, e deve funzionare come prima
-const COLPI_CON_STOP = COLPI_PREDEFINITI.replace(/^-$/m, 'stop · tutto · .gain(0)');
-function conColpi(livelli = [L(1, 'drum'), L(2, 'basso'), L(3, 'pad')], testo = COLPI_CON_STOP) {
+// una fila di tasti mia, fatta apposta per provare ogni tipo di colpo
+const COLPI_DI_PROVA = `roll · beat · .ply({2,4,8})
+spezza · beat · .degradeBy(.4).sometimesBy(.3, x => x.ply(2))
+mezzo · beat · .slow(2)
+doppio · beat · .fast(2)
+indietro · beat · .rev()
+vuoto · ritmo · .gain(0)
+sale · livello · s("white*16").decay(.12).sustain(0) · .hpf({400,900,2000,4500,9000}).gain({.08,.12,.16,.2,.26})
+eco · tutto · .delay(.7).delayfeedback(.6)
+`;
+function conColpi(livelli = [L(1, 'drum'), L(2, 'basso'), L(3, 'pad')], testo = COLPI_DI_PROVA) {
   const t = prova(livelli);
   t.azioni.codaQ = (id, riga, g) => t.log.push(['codaQ', id, riga, g]);
   t.azioni.togliQ = (id, chiave, g) => t.log.push(['togliQ', id, chiave, g]);
@@ -489,15 +496,15 @@ function conColpi(livelli = [L(1, 'drum'), L(2, 'basso'), L(3, 'pad')], testo = 
   t.azioni.livelloTemp = (chiave, def, g) => t.log.push(['livelloTemp', chiave, def, g]);
   t.azioni.colpiGriglia = () => 0.25;
   t.c.colpi.carica(testo);
-  const tasti = Object.fromEntries(['roll', 'spezza', 'mezzo', 'doppio', 'indietro', 'stop', 'sale', 'eco'].map((n, i) => [n, t.c.tab.tasti[8 + i]]));
+  const tasti = Object.fromEntries(['roll', 'spezza', 'mezzo', 'doppio', 'indietro', 'vuoto', 'sale', 'eco'].map((n, i) => [n, t.c.tab.tasti[8 + i]]));
   return { ...t, tasti };
 }
 
 test('il tasto 6 col posto vuoto non fa niente', () => {
-  const t = conColpi(undefined, COLPI_PREDEFINITI);
+  const t = conColpi(undefined, COLPI_DI_PROVA.replace(/^vuoto.*$/m, '-'));
   const quanti = t.log.length;
-  t.c.riceve(tasto(t.tasti.stop, true));
-  t.c.riceve(tasto(t.tasti.stop, false));
+  t.c.riceve(tasto(t.tasti.vuoto, true));
+  t.c.riceve(tasto(t.tasti.vuoto, false));
   assert.deepEqual(t.log.slice(quanti).filter((x) => ['globale', 'taglio', 'codaQ', 'livelloTemp', 'riga'].includes(x[0])), []);
   t.c.riceve(tasto(t.tasti.eco, true));
   assert.ok(t.log.some((x) => x[0] === 'globale' && x[1] === 'colpo:eco'), 'gli altri tasti tengono il loro numero');
@@ -505,7 +512,7 @@ test('il tasto 6 col posto vuoto non fa niente', () => {
 
 test('i colpi: gli otto del file, nell\'ordine dei tasti 9–16', () => {
   const { c } = conColpi();
-  assert.deepEqual(c.colpi.colpi.map((x) => x.nome), ['roll', 'spezza', 'mezzo', 'doppio', 'indietro', 'stop', 'sale', 'eco']);
+  assert.deepEqual(c.colpi.colpi.map((x) => x.nome), ['roll', 'spezza', 'mezzo', 'doppio', 'indietro', 'vuoto', 'sale', 'eco']);
   assert.equal(c.tab.tasti[8], 87, 'DROP');
   assert.equal(c.tab.tasti[15], 95, 'REC');
 });
@@ -547,18 +554,18 @@ test('con la manopola di una clip tenuta premuta il colpo va su quella clip (pi�
   assert.deepEqual(log.filter((x) => x[0] === 'codaQ').map((x) => x[1]).sort(), [2, 3]);
 });
 
-test('stop ed eco sono righe globali su tutto, anche con una manopola premuta', () => {
+test('vuoto ed eco sono righe globali su tutto, anche con una manopola premuta', () => {
   const { c, log, avanza, tasti } = conColpi();
   c.riceve(push(3, true));
-  c.riceve(tasto(tasti.stop, true));
-  assert.deepEqual(log.filter((x) => x[0] === 'globale'), [['globale', 'colpo:stop', 'all(x => x.gain(0))', 0]], 'lo stop taglia subito, senza griglia');
+  c.riceve(tasto(tasti.vuoto, true));
+  assert.deepEqual(log.filter((x) => x[0] === 'globale'), [['globale', 'colpo:vuoto', 'all(x => x.gain(0))', 0]], 'lo stop taglia subito, senza griglia');
   assert.deepEqual(log.filter((x) => x[0] === 'taglio'), [['taglio', 'giu']]);
   c.riceve(tasto(tasti.eco, true)); // si combinano
   assert.equal(log.filter((x) => x[0] === 'globale').at(-1)[2], 'all(x => x.delay(.7).delayfeedback(.6))');
   avanza(3000);
-  c.riceve(tasto(tasti.stop, false));
+  c.riceve(tasto(tasti.vuoto, false));
   c.riceve(tasto(tasti.eco, false));
-  assert.deepEqual(log.filter((x) => x[0] === 'globale').slice(-2).map((x) => [x[1], x[2]]), [['colpo:stop', null], ['colpo:eco', null]]);
+  assert.deepEqual(log.filter((x) => x[0] === 'globale').slice(-2).map((x) => [x[1], x[2]]), [['colpo:vuoto', null], ['colpo:eco', null]]);
 });
 
 test('roll: il .ply cresce ogni due battiti (2 → 4 → 8) finché tengo, e si ferma all\'ultimo', () => {
@@ -638,29 +645,23 @@ test('pagina B: B di nuovo alterna livello scelto e globale; il tasto 8 è sempr
   assert.equal(log.filter((x) => x[0] === 'paracadute').length, 1);
 });
 
-test('stop: di default torna sull\'1 della battuta (griglia 1 ciclo); con l\'opzione «battito» sulla griglia; gli altri colpi sulla griglia', () => {
+test('vuoto: torna sempre sull\'1 della battuta (griglia 1 ciclo); gli altri colpi sulla griglia', () => {
   const t = conColpi();
-  t.c.riceve(tasto(t.tasti.stop, true));
+  t.c.riceve(tasto(t.tasti.vuoto, true));
   t.avanza(3000);
-  t.c.riceve(tasto(t.tasti.stop, false));
-  assert.deepEqual(t.log.filter((x) => x[0] === 'globale').at(-1), ['globale', 'colpo:stop', null, 1], 'rilascio sulla battuta');
-  assert.equal(t.log.filter((x) => x[0] === 'globale').at(0)[3], 0, 'l\'entrata dello stop è subito');
+  t.c.riceve(tasto(t.tasti.vuoto, false));
+  assert.deepEqual(t.log.filter((x) => x[0] === 'globale').at(-1), ['globale', 'colpo:vuoto', null, 1], 'rilascio sulla battuta');
+  assert.equal(t.log.filter((x) => x[0] === 'globale').at(0)[3], 0, 'l\'entrata del vuoto è subito');
   assert.deepEqual(t.log.filter((x) => x[0] === 'taglio').map((x) => x[1]), ['giu', 'su'], 'taglia premendo, riparte lasciando');
   t.c.riceve(tasto(t.tasti.eco, true));
   t.avanza(3000);
   t.c.riceve(tasto(t.tasti.eco, false));
   assert.equal(t.log.filter((x) => x[0] === 'globale').at(-1)[3], 0.25, 'eco: rilascio sulla griglia');
-  const u = conColpi();
-  u.azioni.stopTorna = () => 'battito';
-  u.c.riceve(tasto(u.tasti.stop, true));
-  u.avanza(3000);
-  u.c.riceve(tasto(u.tasti.stop, false));
-  assert.equal(u.log.filter((x) => x[0] === 'globale').at(-1)[3], 0.25, 'sul battito');
   // un tocco brevissimo: taglia e subito chiede il ritorno sull'1 successivo (niente attese in più)
   const v = conColpi();
-  v.c.riceve(tasto(v.tasti.stop, true));
+  v.c.riceve(tasto(v.tasti.vuoto, true));
   v.avanza(30);
-  v.c.riceve(tasto(v.tasti.stop, false));
+  v.c.riceve(tasto(v.tasti.vuoto, false));
   assert.deepEqual(v.log.filter((x) => x[0] === 'taglio').map((x) => x[1]), ['giu', 'su']);
   assert.deepEqual(v.log.filter((x) => x[0] === 'globale').at(-1).slice(2), [null, 1]);
 });
@@ -966,4 +967,22 @@ test('fuori dal SYNTH il controller non cambia: layer = pagine del LIVE, tasto 8
   c.riceve(tasto(note(8), true));
   avanza(1100);
   assert.ok(log.some((x) => x[0] === 'paracadute'));
+});
+
+test('vuoto: chiede i canali di drum e bass; pulisci: un tocco, sul canale in mano o su tutto, senza restare acceso', () => {
+  const t = conColpi(undefined, COLPI_DI_PROVA.replace(/^spezza.*$/m, 'pulisci ch · pulisci · canale').replace(/^indietro.*$/m, 'pulisci tutto · pulisci · tutto'));
+  const chiesti = [];
+  t.azioni.globale = (chiave, riga, g, taglio, ch) => chiesti.push([taglio ?? null, ch]);
+  t.azioni.chRitmo = () => [0, 2];
+  t.c.riceve(tasto(t.tasti.vuoto, true));
+  t.c.riceve(tasto(t.tasti.vuoto, false));
+  assert.deepEqual(chiesti, [['giu', [0, 2]], ['su', [0, 2]]]);
+  const puliti = [];
+  t.azioni.pulisciCode = (che) => puliti.push(che);
+  for (const n of ['spezza', 'indietro']) {
+    t.c.riceve(tasto(t.tasti[n], true));
+    assert.equal(t.c.colpi.attivi.size, 0);
+    t.c.riceve(tasto(t.tasti[n], false));
+  }
+  assert.deepEqual(puliti, [{ id: 1 }, { tutto: true }]);
 });

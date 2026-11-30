@@ -209,7 +209,13 @@ export async function leggiColpi() {
   try {
     const testo = await readFile(file, 'utf8');
     const nuovo = aggiornaColpi(testo);
-    if (nuovo !== testo) await scriviSicuro(file, nuovo).catch(() => {}); // anche se non si può scrivere, vale il testo aggiornato
+    if (nuovo !== testo) {
+      // prima la copia di com'era: senza copia il mio file non si riscrive. Anche se non si può scrivere, vale il testo aggiornato.
+      await writeFile(`${file}.prima-tappa2`, testo, { flag: 'wx' })
+        .catch((e) => (e.code === 'EEXIST' ? null : Promise.reject(e)))
+        .then(() => scriviSicuro(file, nuovo))
+        .catch(() => {});
+    }
     return nuovo;
   } catch {
     try {
