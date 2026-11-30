@@ -1058,7 +1058,7 @@ export class Cue {
     const titolo = el('span', 'nome nome-beat', 'BEAT');
     const stato = el('span', 'lbl', scene.length ? 'pronta' : 'niente beat in questo brano');
     const cuffia = tasto('cuffia', '⌘↵', 'Ascolta in cuffia la scena scelta');
-    const live = tasto('go live', '⇧⌘↵', 'Fa partire il beat da questa scena, sulla griglia di «entra tra»');
+    const live = tasto('go live', '⇧⌘↵', it.cue.goLiveScena);
     const toglie = tasto('×', '', 'Togli la scena scelta');
     const espandi = tasto(this.beatEspanso ? 'riduci' : 'espandi', '', 'Il codice della scena: compatto o per intero');
     testa.append(titolo, stato, el('div', 'spazio'));

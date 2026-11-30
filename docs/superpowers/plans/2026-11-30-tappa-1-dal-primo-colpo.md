@@ -175,3 +175,21 @@ La spec dice «lo scatto di ⌘Z deve salvare `zero`». Nel codice di oggi ⌘Z 
   3. Modifica di un basso mentre suona: non salta.
   4. La stessa clip in CUE e poi in LIVE: coincide.
   5. Tasto 6 dell'X-Touch: non fa niente.
+
+---
+
+## Decisioni prese costruendo (30/11)
+
+Tra parentesi cosa costa se la scelta è sbagliata. La revisione finale l'ha fatta chi ha scritto il codice (nessun revisore a parte).
+
+- Registro tenuto a mano e lavoro su `main` (niente).
+- `zeroDi`: eredita anche da chi esce solo perché un livello in attesa lo rimpiazza (`scambiati`), e dal rilancio durante la sfumata. Confermate da Valerio (la clip riparte o resta in fase quando non deve).
+- Lo stato del live espone `ancoraFrase` e `inizioSet`, che servono alle prove; `giro-lungo.mjs` non si tocca (niente).
+- La cimice (dispetti) usa `patternDi` senza `zero`: controlla solo che la riga compili (niente sul suono).
+- `numeroDiFrase` anticipato dal compito 5 (niente).
+- Card del BEAT in arrivo: `«nome» → 9` e `→ 9` (due righe in `it.json`).
+- Il paragrafo dei tasti in `impostazioni-controller.js` resta nel codice: era già tutto lì, in HTML (da spostare quando si riscrive la pagina).
+- La cuffia tiene la fase della stessa clip anche dopo uno stop; un ascolto senza ancora (SYNTH, DRUM, browser, Ableton) la azzera (la clip riascoltata parte in un altro punto della frase).
+- Prove adattate a «entra tra» 4, senza allentare i controlli: aiuto `dopoIlGiro` per avere un'uscita lontana; `synth` aspetta che il livello suoni; `onda` sceglie 1 prima del secondo go live; `serata` controlla tutto il giro di CYCLE (4→8→1→2→4).
+
+**Rimandato (minore):** annullando un lancio fatto a live vuoto, l'uno resta spostato.

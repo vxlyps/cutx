@@ -787,6 +787,8 @@
     "entraTra": "entra tra {n} cicli",
     "scenaInArrivo": "«{nome}» → {n}",
     "inArrivo": "→ {n}",
+    "goLiveScena": "Fa partire il beat da questa scena, sulla griglia di «entra tra»",
+    "liveKit": "Manda questa clip live, sulla griglia di «entra tra»",
     "senzaBeat": "«{nome}» va live senza il BEAT · per la base: go live sulla card BEAT",
     "vuota": "«{nome}» è vuota: niente da mandare live",
     "next": "NEXT",
