@@ -6,3 +6,4 @@ File: .claude/ultimo.md, fuori repo ~/Progetti/cutx-note/round-finale/.
 Prossimo: leggere bozze/7-struttura.md + collaudi, correggere, pagina visiva con proposte e nuovo giro di domande.
 
 AGGIORNAMENTO 9:30: le due flotte giravano insieme (la vecchia ripartiva da sola dopo il limite) -> fermate entrambe. Valerio chiede di risparmiare. Gira UN solo agente Opus (high) che scrive bozze/7-struttura.md. Poi: leggerla, advisor, pagina con disegni e domande. Niente altre flotte. Il timer volume ha fatto il suo lavoro (07:00/15/25).
+Decisi: scrittura stile Matrix (niente finta mano); tutto ciò che fa il codice si vede ma non si chiama «transizione»; HACK resta. Infografica avanzamento: https://claude.ai/artifact/6C717Tp8CPRwKeyz311pgS (file nello scratchpad). Dopo l'agente: controllo tecnico con codex exec (sola lettura), advisor, pagina disegni+domande.
