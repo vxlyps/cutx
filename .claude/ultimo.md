@@ -1,5 +1,5 @@
-1. Fatto: documento APPROVATO (docs/superpowers/specs/2026-11-30-muta-e-tappa-1-design.md). Il cambio canzone si chiama CAMBIO, durata 16/32/64 (parte da 32).
-2. Funziona: provini a 16 e 32 battute ascoltati e promossi (la 64 non ancora ascoltata).
-3. Manca: app invariata, il guasto «le clip partono a metà» c'è ancora. «stop · tutto»: ok a toglierlo (anche dal colpi.cutx negli stash), tasto vuoto, da fare insieme al codice.
-4. File: documento di progetto, CLAUDE.md e docs/DIREZIONE.md (ordine dei lavori aggiornato), .claude/ultimo.md.
-5. Prossimo: superpowers:writing-plans per la SOLA tappa 1 (parte B); codice scritto da Claude, non da Codex. Prima del codice: piano in poche righe e ok.
+1. Fatto: piano della tappa 1 scritto (docs/superpowers/plans/2026-11-30-tappa-1-dal-primo-colpo.md), 8 compiti; i compiti 2-4 sono un passo solo.
+2. Funziona: provato che Strudel si carica nei test con un piccolo aggancio (compito 1, passo 0).
+3. Manca: app invariata. Serve l'ok di Valerio sul piano e sulle 5 decisioni in testa (× card, «→ 9», frase «parte: …», «stop torna», giro del tasto CYCLE).
+4. File: il piano, .claude/ultimo.md.
+5. Prossimo: dopo l'ok, compito 1 (modulo puro e test), in sessione con superpowers:executing-plans, codice scritto da Claude.
