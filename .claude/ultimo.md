@@ -4,3 +4,5 @@ Volume: a 0 per le prove; ~/Progetti/cutx-note/sveglia-volume.sh (acceso con noh
 Non va / non fatto: nessun codice dell'app toccato (serve il suo ok).
 File: .claude/ultimo.md, fuori repo ~/Progetti/cutx-note/round-finale/.
 Prossimo: leggere bozze/7-struttura.md + collaudi, correggere, pagina visiva con proposte e nuovo giro di domande.
+
+AGGIORNAMENTO 9:30: le due flotte giravano insieme (la vecchia ripartiva da sola dopo il limite) -> fermate entrambe. Valerio chiede di risparmiare. Gira UN solo agente Opus (high) che scrive bozze/7-struttura.md. Poi: leggerla, advisor, pagina con disegni e domande. Niente altre flotte. Il timer volume ha fatto il suo lavoro (07:00/15/25).
