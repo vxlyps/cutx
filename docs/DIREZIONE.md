@@ -34,26 +34,12 @@ Tutto il resto lo decidi tu: dettagli tecnici, ordine interno, correzioni, prove
 
 - Dal vivo niente AI e niente modello locale: CUTX deve avere tutta la RAM.
 - Il live non salta mai: codice che sbaglia non entra, il guardiano limita, il paracadute c'è sempre.
-- Le transizioni sono regole fisse e sempre a tempo, come un CDJ, non AI.
+- Le transizioni sono regole fisse e sempre a tempo, non AI.
 - Gli ASSIST propongono in cuffia, Valerio decide. Mai cambi automatici nel live.
 
-## Ordine dei lavori (aggiornato)
+## Ordine dei lavori (30/11/2026)
 
-1. **Transizioni CDJ** (in CUTX): «passa al prossimo brano» più un bottone di emergenza «transizione». BPM allineati, entrata sull'1 della frase, **scambio dei bassi** (il sub vecchio esce quando entra il nuovo), poi CUT / SWEEP / BREAKDOWN / ECHO OUT. Scritte in codice visibile. Vedi PROSSIMI.md punto 4.
-2. **SHOW** e **RECOVER** (PROSSIMI.md punti 1-2), più dalle revisioni esterne:
-   - prova senza wifi: campioni in locale;
-   - guardiano: passa-alto 30 Hz sul master, tetti a delayfeedback (0.95) e a fast/ply/segment eccessivi;
-   - fader con aggancio (niente salti);
-   - paracadute tenuto 0,5 s e nella tonalità del brano.
-3. **SIDECHAIN / DUCK** (PROSSIMI.md punto 3). È il preferito di Valerio.
-4. **Estensioni**: sistema piccolo e sicuro, file `.cutxext`, si installano trascinandoli su CUTX o da Impostazioni → Estensioni. Non stanno nel pacchetto né su GitHub. Possono solo: aggiungere un pannello, leggere un file audio o il microfono, proporre note e cambi di manopole in cuffia. In SHOW si spengono.
-   - **ORECCHIO**: file audio o voce → note nel pianoroll, con Basic Pitch (locale).
-   - **COMPLICE** (nome da confermare): Valerio dice a parole come cambiare il suono, il modello locale in LM Studio propone solo cambi di manopole nei limiti del SYNTH, in cuffia. Si basa su una tabella parole → manopole scritta insieme e sui suoi brani come esempi.
-5. **SYNTH**: MOD, ARP/CAOS, tastiera MIDI (Arturia MiniLab 3), suoni salvati.
-6. **Proiettore**: commenti `//` come sottotitoli, colore diverso per codice preparato e scritto a mano, lampo sulla modifica, conto alla rovescia prima del drop.
-7. Pausa: Valerio suona un paio di settimane. Poi ASSIST (PROSSIMI.md).
-
-Più avanti: Pocket Operator come livello «PO», campionamento dal vivo (PO-33, piezo), registrazione della serata, stampa del codice su scontrino, gamepad (volante con pedaliera).
+Vale il progetto approvato: `docs/superpowers/specs/2026-11-30-muta-e-tappa-1-design.md`, parte A2 (tappe). Si costruisce una tappa alla volta, a partire dalla 1. Supera il vecchio ordine; le idee non ancora fatte restano in `docs/PROSSIMI.md`.
 
 ## Risparmio
 

@@ -1,6 +1,6 @@
 # CUTX · contesto operativo
 
-App per Mac di live coding musicale basata su Strudel, usata come un CDJ. Progetto di Valerio (vxlyps), poi regalato alla community. Si chiamava DANEEL. Repo: https://github.com/vxlyps/cutx (pubblico, `main`). Roadmap e criteri: `docs/PIANO.md`. **Fase 1 fatta, in verifica di Valerio (decisioni in `docs/FASE-1.md`). Fase 2 (importare progetti Ableton): piano in `docs/ableton/ESTENSIONE-ABLETON.md`, prototipo Python di riferimento `docs/ableton/als2cutx.py`; da leggere prima di toccare la fase 2.** Grafica: `design/DESIGN.md` e le tavole in `design/riferimenti/`.
+App per Mac di live coding musicale basata su Strudel: canzoni originali scritte in codice, preparate a casa e trasformate dal vivo a vista. Progetto di Valerio (vxlyps), poi regalato alla community. Si chiamava DANEEL. Repo: https://github.com/vxlyps/cutx (pubblico, `main`). Roadmap e criteri: `docs/PIANO.md`. **Fase 1 fatta, in verifica di Valerio (decisioni in `docs/FASE-1.md`). Fase 2 (importare progetti Ableton): piano in `docs/ableton/ESTENSIONE-ABLETON.md`, prototipo Python di riferimento `docs/ableton/als2cutx.py`; da leggere prima di toccare la fase 2.** Grafica: `design/DESIGN.md` e le tavole in `design/riferimenti/`.
 
 ## Regole di lavoro
 - **Come si lavora (ruoli, quando fermarsi, ordine dei lavori): `docs/DIREZIONE.md`. Da leggere a inizio sessione, insieme a `.claude/ultimo.md`.**
@@ -106,6 +106,6 @@ Io (Claude) sono il capo progetto: decido architettura, approccio, priorità. Co
 - **Schermate per il libretto**: `npm run libretto` (`--libretto=<cartella>`, codice in `src/main/libretto*.js`) rifà le 29 schermate della 0.6 in `~/Desktop/cutx-libretto/schermate-0.6/` con dati `CUTX-libretto` e uno stash pulito creato a ogni giro; `CUTX_LIBRETTO_SOLO=01,07` ne rifà solo alcune. Alla prossima versione: rilanciare, aggiornare `elenco.md`.
 - MOVIOLA (scatola nera delle prove, SEGNA, `analizza-prova`): come si usa in `docs/MOVIOLA.md`.
 - Fatti: postazione a tre colonne, CUE e LIVE a livelli, brani `.cutx`, stash, Ableton, proiettore, controller X-Touch (LIVE e SYNTH), SYNTH con pianoroll (selezione, matita, passi, velocity, griglie, scale, codice incollato). Specifica del SYNTH: `docs/SYNTH.md`.
-- Da fare, in ordine: MOD trascinabili, ARPEGGIO e CAOS, tastiera MIDI (MiniLab 3) e suoni salvati; poi SHOW (col controller sempre sul LIVE), RECOVER, SIDECHAIN/DUCK, transizioni; poi ASSIST; spostare le parole in `testi/it.json`. Elenco: `docs/PROSSIMI.md`.
+- **Ordine dei lavori (approvato il 30/11/2026):** le tappe in `docs/superpowers/specs/2026-11-30-muta-e-tappa-1-design.md`; si parte dalla sola tappa 1 «Dal primo colpo». Il cambio canzone si chiama CAMBIO. Le idee rimaste in `docs/PROSSIMI.md` vengono dopo.
 - Limiti noti: il pianoroll non legge ritmi euclidei e `?`; MOD, arpeggio, caos e tastiera MIDI non ci sono; la modalità MC dell'X-Touch sull'app impacchettata non è stata verificata.
 - **Guasti sparsi delle prove** (Spazio, ⌘Z, go live alla prima esecuzione dopo una build): causa non trovata. Prima di giudicare una prova: `vite build` fresca e `ps` per processi CUTX di prova rimasti accesi (chiudere solo i miei).
