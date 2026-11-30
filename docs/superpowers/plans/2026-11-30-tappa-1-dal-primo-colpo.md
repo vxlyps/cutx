@@ -88,13 +88,15 @@ La spec dice «lo scatto di ⌘Z deve salvare `zero`». Nel codice di oggi ⌘Z 
   - `PLAY tutto in errore a live vuoto`: `ancoraFrase` invariata.
   - `solo un temporaneo`: con il riser acceso il lancio rinasce l'uno.
   - `paracadute e ritorno`: stesso `zero`, stessa `coda`, e le note non raddoppiano lo spostamento.
+  - `B in attesa rilanciato`: A suona, B (stessa clip) lanciata sul confine e poi rilanciata → stesso `zero` di A.
+  - `OUT e rilancio sullo stesso confine`: `zero === da`.
 - [ ] **Passo 2:** `npm run prova:parte -- zero` → FALLISCE.
 - [ ] **Passo 3: modifiche.**
   - `nuovoLivello`: campo `zero: 0`. `l.base` resta il pattern compilato.
   - `metteCoda`: scivolate passate a `applicaCoda` tramite `spostaScivolate(l.scivolate, l.zero)`; `ancora(r.pattern, l.zero)` **dopo** coda e righe globali e **prima** di `commuta`.
   - `confineTra(cicli)` = `confineGriglia(rip.prossimoConfine(), Math.max(1, cicli), ancoraFrase)`. Vale così per lanci, `togli` e `gruppo`.
   - Live vuoto: se non è `subito` e `liveVuoto(livelli, rip.prossimoConfine())`, il confine del lancio è `rip.prossimoConfine()`. `gruppo` calcola `da` con la stessa regola. In `applicaEntra`, prima di aggiungere il livello e solo se non è `subito`: se vuoto, `ancoraFrase = da` e `pubblicaMappa()`. `iniziaSet` e `inizioSet` restano.
-  - `applicaEntra`: `l.zero = subito ? 0 : Number.isFinite(fase) ? zeroDaFase(fase, ancoraFrase) : zeroDi(l, livelli, da, { inFrase, uno: ancoraFrase })`, calcolato dopo l'eventuale nuovo uno e **prima** del ciclo che cambia `vecchio.a`; poi `l.pattern = ancora(l.base, l.zero)` e `metteCoda(l)` se ci sono coda o globali.
+  - `applicaEntra`: `l.zero = subito ? 0 : Number.isFinite(fase) ? zeroDaFase(fase, ancoraFrase) : zeroDi(l, livelli, da, { inFrase, uno: ancoraFrase })`, calcolato dopo l'eventuale nuovo uno e **prima** del ciclo che cambia `vecchio.a` (lì dentro `annullaIngresso` azzera `scambiati`, e un rimpiazzo diventerebbe uguale a un OUT); poi `l.pattern = ancora(l.base, l.zero)` e `metteCoda(l)` se ci sono coda o globali.
   - `riprendiDalParacadute`: il livello ricreato copia `base`, `coda`, `inizio`, `zero`, `beat`, `ch`, `drum`, poi `metteCoda`. (Oggi mette in `base` il pattern già con la coda e perde la coda: con l'ancora si sposterebbe due volte.) Il paracadute stesso resta con `zero = 0`.
   - Guardiano `rip.suErroreSorgente`: riusa l'oggetto vecchio, `zero` resta. Nessuna modifica.
   - `descrivi`: aggiunge `zero`.
