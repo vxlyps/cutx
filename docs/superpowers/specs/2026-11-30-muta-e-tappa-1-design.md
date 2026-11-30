@@ -70,7 +70,8 @@ Canzoni di prova di `PROJ 01` e `PROJ 03` (sola lettura) più una finta con giro
 - Batteria, 56 coppie: 0 colpi vecchi e nuovi nello stesso istante, nessun ciclo quasi vuoto.
 - Scontri a semitono (note tenute, senza code e riverberi), sulle coppie provate: dopo il GIRO la percentuale è uguale a quella della canzone nuova da sola sugli stessi canali e battute; durante la pelle è uguale o minore. Gli scontri alti (cantiere: 69%) sono scritti nella canzone. Nello sfoltisci e nel battito le note sono quelle della canzone vecchia.
 - Le clip di brano 1, 2, 3 non hanno il tipo nel file: nei calcoli è assegnato in memoria. Nell'app, senza tipo, non entrano.
-- **Non provato:** come suona; congelamento; canale «lascia com'è»; cambio di tempo; due batterie nello stesso canale nell'app. Le canzoni di prova hanno forme simili tra loro: serve ascolto con canzoni vere.
+- **Ascoltato:** il provino a 16 e a 32 battute, promosso (quale coppia di canzoni oltre a ruggine→gatto non è confermato).
+- **Non provato:** la durata 64; congelamento; canale «lascia com'è»; cambio di tempo; due batterie nello stesso canale nell'app. Le canzoni di prova hanno forme simili tra loro: serve ascolto con canzoni vere.
 
 ## B. Tappa 1: «Dal primo colpo»
 
