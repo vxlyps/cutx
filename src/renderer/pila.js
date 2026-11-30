@@ -491,7 +491,7 @@ export class Pila {
       return;
     }
     // le note che suonano, in verde (non mentre entra o se è muto)
-    const accese = a.arriva || c.livello.muto ? [] : attivi(c.livello.codice, a.ciclo);
+    const accese = a.arriva || c.livello.muto ? [] : attivi(c.livello.codice, a.ciclo, c.livello.zero);
     riempi(c.codice, a.testo, accese, 'nota');
   }
 

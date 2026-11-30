@@ -363,7 +363,7 @@ function disegna() {
       const v = scrittore.cancella(a.testo, inizioUscita.get(l.id) ?? epoca, epocaDi(mappa, l.a), epoca, preferenze.scrittura);
       scrivi(b, a.testo.slice(0, v.resta), true, a.testo.slice(v.resta), '', v.lampeggia, v.selezione);
     } else if (a.cursore) scrivi(b, a.mostrato, true, a.testo.slice(a.mostrato.length));
-    else riempi(b.codice, a.testo, a.arriva || l.muto ? [] : convertiIntervalli(attivi(l.originale, ciclo), l.inv), 'nota');
+    else riempi(b.codice, a.testo, a.arriva || l.muto ? [] : convertiIntervalli(attivi(l.originale, ciclo, l.zero), l.inv), 'nota');
     mostraCoda(b, a.arriva || !testi.coda.acceso ? [] : righeScorrevoli(righeVisibili(l.coda, l.volume), l.scivola, ciclo), chiave, firma, epoca, !a.arriva && testi.coda.acceso);
     mostraStriscia(b, l, a, ciclo, firma, chiave, epoca);
     suona ||= !a.arriva && !l.muto;

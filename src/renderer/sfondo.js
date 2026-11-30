@@ -59,9 +59,9 @@ export class Sfondo {
 
   // gli eventi di un livello attorno al ciclo in corso; si rifanno solo quando cambia il ciclo intero
   eventiDi(l, intero) {
-    const chiave = `${l.id}|${l.codice}|${intero}`;
+    const chiave = `${l.id}|${l.codice}|${l.zero}|${intero}`;
     if (this.eventi.has(chiave)) return this.eventi.get(chiave);
-    const p = patternDi(l.codice);
+    const p = patternDi(l.codice, l.zero);
     if (!p) return []; // ancora in valutazione: si riprova al prossimo giro
     const lista = [];
     try {

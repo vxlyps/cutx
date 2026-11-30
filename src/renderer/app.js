@@ -46,6 +46,7 @@ import { PaginaCanali } from './impostazioni-canali.js';
 import { eNomeBeat } from './nomi.js';
 import { analizza, valuta } from './analisi.js';
 import { attivi, patternDi } from './evidenzia.js';
+import { faseDi } from './ancora.js';
 import { creaDispettiApp } from '../cimice/dispetti-app.js';
 import { creaHackApp } from '../cimice/hack-app.js';
 import { creaMangia } from '../cimice/mangia.js';
@@ -1683,7 +1684,7 @@ function aggiornaIstantanea() {
   if (!ripreso || !live.viva || ripristinando) return;
   const attivi = livelliLive.filter((l) => l.a === null);
   istantaneaLive = attivi.length
-    ? { bpm: bpmSet(), mixer: statoCanali.datiMixer(), livelli: attivi.map((l) => ({ ch: chDelLivello(l), beat: l.beat, codice: l.codice, coda: l.coda, inizio: l.inizio, nome: l.nome, provenienza: l.provenienza, volume: l.volume, muto: l.muto })) }
+    ? { bpm: bpmSet(), mixer: statoCanali.datiMixer(), livelli: attivi.map((l) => ({ ch: chDelLivello(l), beat: l.beat, codice: l.codice, coda: l.coda, inizio: l.inizio, nome: l.nome, provenienza: l.provenienza, volume: l.volume, muto: l.muto, fase: faseDi(l.zero ?? 0, mappa?.ancoraFrase ?? 0) })) }
     : null;
 }
 
@@ -1704,7 +1705,7 @@ async function ripristinaLive() {
     statoCanali.sganciaTutti(); // i fader fisici si riagganciano al valore rimesso
     for (const l of snap.livelli) {
       // il tempo è quello del set: le righe setcpm dei livelli (venivano dal brano di partenza) non devono riportarlo indietro
-      const r = await live.richiesta({ tipo: 'entra', codice: B.senzaTempo(l.codice), coda: l.coda, inizio: Math.min(l.inizio ?? 0, B.senzaTempo(l.codice).length), nome: l.nome, provenienza: l.provenienza, ch: l.ch ?? chDelLivello(l), beat: l.beat ?? null, cicli: 1, scritto: true });
+      const r = await live.richiesta({ tipo: 'entra', codice: B.senzaTempo(l.codice), coda: l.coda, inizio: Math.min(l.inizio ?? 0, B.senzaTempo(l.codice).length), nome: l.nome, provenienza: l.provenienza, ch: l.ch ?? chDelLivello(l), beat: l.beat ?? null, cicli: 1, scritto: true, fase: l.fase });
       if (r.livello) {
         if (l.volume !== 1) live.manda({ tipo: 'livello', livello: r.livello, volume: l.volume });
         if (l.muto) live.manda({ tipo: 'livello', livello: r.livello, muto: true });
@@ -1979,6 +1980,7 @@ const pila = new Pila($('livelli'), $('jam'), {
       provenienza: livello?.provenienza ?? 'jam',
       cicli: 1,
       scritto: true,
+      inFrase: true, // un testo nuovo scritto qui entra subito: in fase con la frase da 4 (una modifica tiene la sua fase)
     });
     if (!r.errore && prima && livello) {
       // una modifica live sbagliata: ⌘Z carica la versione di prima nell'editor del livello, e la applico io

@@ -2,23 +2,26 @@
 // Il codice si valuta qui (senza suonarlo) e, dato il ciclo della mappa del tempo, si chiede al
 // pattern cosa sta suonando: Strudel è deterministico, quindi è proprio quello che si sente.
 import { valuta } from './analisi.js';
+import { ancora } from './ancora.js';
 
 const MASSIMO = 60;
 const pattern = new Map(); // codice → { pattern } | { errore } | null (in valutazione)
 
-export function patternDi(codice) {
+// `zero`: il ciclo da cui parte il giro di quel livello (ancora.js). Chi chiede cosa suona in un ciclo del set lo deve passare.
+export function patternDi(codice, zero = 0) {
   if (!codice?.trim()) return null;
   if (!pattern.has(codice)) {
     pattern.set(codice, null);
     valuta(codice).then((r) => pattern.set(codice, r), () => pattern.set(codice, { errore: true }));
     if (pattern.size > MASSIMO) pattern.delete(pattern.keys().next().value);
   }
-  return pattern.get(codice)?.pattern ?? null;
+  const p = pattern.get(codice)?.pattern;
+  return p ? ancora(p, zero) : null;
 }
 
 // Gli intervalli [inizio, fine) del codice delle note che suonano al ciclo dato.
-export function attivi(codice, ciclo) {
-  const p = patternDi(codice);
+export function attivi(codice, ciclo, zero = 0) {
+  const p = patternDi(codice, zero);
   if (!p) return [];
   const intervalli = [];
   try {

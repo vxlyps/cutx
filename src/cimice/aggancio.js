@@ -13,7 +13,7 @@ const NOTE = '#scorri pre.codice .nota';
 
 // Cosa suona in questa battuta di un livello: quante note e quante basse (dal pattern, come l'evidenziatore).
 function misuraLivello(l, ciclo) {
-  const p = patternDi(l.codice);
+  const p = patternDi(l.codice, l.zero);
   if (!p) return { note: 0, basso: 0 };
   let note = 0;
   let basso = 0;

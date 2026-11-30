@@ -3203,6 +3203,61 @@ async function provaZero({ finestre, scrivi }) {
   note = await suona(rientra.livello, rientra.da, rientra.da + 4);
   controlla('OUT e rilancio sullo stesso confine: la clip riparte', uscito === rientra.da && (await livello(rientra.livello))?.zero === rientra.da && inFase(note, rientra.da), racconta(uscito, rientra.da, note));
 
+  // --- chi legge il tempo da fuori: proiettore, card del LIVE, ripristino ---
+  if (!(await js('window.cutx.uscitaAperta()'))) await js('window.cutx.uscitaOnOff()');
+  await aspettaChe(async () => !!finestre.uscita && !!(await chiedi(finestre.uscita, 'globalThis.cutxUscita?.()')), 10);
+  await js(`document.querySelector('#vista-live [data-vista="pila"]')?.click()`);
+  await daCapo();
+  await entra({ nome: 'base', codice: BEAT });
+  // lo zero deve cadere fuori dai multipli di 4 del set, o anche senza ancora si accenderebbe la nota giusta
+  const guardata = await entra({ nome: 'guardata', codice: SALITA, fase: mod(1 - (await live()).ancoraFrase, 4) });
+  await aspettaCiclo(guardata.da + 1.5);
+  const zG = (await livello(guardata.livello))?.zero;
+  // legge la nota accesa a metà di quattro cicli diversi: [ciclo, quella scritta in verde, quella che suona]
+  const accese = async (finestra, selettore) => {
+    const viste = new Map();
+    for (let i = 0; i < 200 && viste.size < 4; i++) {
+      const c1 = (await live()).ciclo;
+      const testo = await chiedi(finestra, `[...document.querySelectorAll(${JSON.stringify(selettore)})].map((e) => e.textContent).join()`);
+      const c2 = (await live()).ciclo;
+      if (Math.floor(c1) === Math.floor(c2) && mod(c1, 1) > 0.2 && mod(c2, 1) < 0.8) viste.set(Math.floor(c1), (testo ?? '').split(',').filter((t) => SEQ.includes(t)).join());
+      await aspetta(0.07);
+    }
+    return [...viste].map(([c, testo]) => [c, testo, SEQ[mod(c - zG, 4)]]);
+  };
+  const giuste = (v) => v.length === 4 && v.every((x) => x[1] === x[2]);
+  let viste = await accese(finestre.uscita, '#scorri pre.codice .nota');
+  controlla('proiettore: la nota accesa è quella che suona', mod(zG, 4) === 1 && giuste(viste), racconta(zG, viste));
+  viste = await accese(finestre.controllo, '#livelli .card.livello .codice .nota');
+  controlla('card del LIVE: la nota accesa è quella che suona', giuste(viste), racconta(zG, viste));
+
+  await daCapo();
+  await entra({ nome: 'base', codice: BEAT });
+  await finoA(1);
+  await js(`cutxProva.pila.azioni.applica(null, ${JSON.stringify(SALITA)})`);
+  await aspetta(0.5);
+  let s2 = await live();
+  const jam = s2.livelli.find((l) => l.nome === 'jam' && l.a === null);
+  controlla('scritto a mano dall\'interfaccia: in fase con la frase da 4', !!jam && mod(jam.zero - s2.ancoraFrase, 4) === 0 && mod(jam.da - s2.ancoraFrase, 4) !== 0, racconta(s2.ancoraFrase, jam?.da, jam?.zero));
+
+  await daCapo();
+  await entra({ nome: 'uno', codice: SALITA, ch: 1, fase: 1 });
+  await entra({ nome: 'due', codice: SALITA, ch: 2, fase: 2 });
+  await aspetta(2.5); // l'interfaccia aggiorna la sua istantanea
+  const fasi = async () => {
+    const st = await live();
+    const z = (n) => st?.livelli?.find((l) => l.nome === n && l.a === null)?.zero;
+    return Number.isFinite(z('uno')) && Number.isFinite(z('due')) ? [mod(z('uno') - st.ancoraFrase, 4), mod(z('due') - st.ancoraFrase, 4)] : null;
+  };
+  const prima = await fasi();
+  finestre.live.webContents.forcefullyCrashRenderer();
+  await aspetta(1);
+  await aspettaChe(async () => !!(await fasi()), 40);
+  const poi = await fasi();
+  controlla('live rinato: ogni livello torna con la sua fase', prima?.join() === '1,2' && poi?.join() === '1,2', racconta(prima, poi));
+  await manda({ tipo: 'master', volume: 0 }); // il motore è nuovo
+  await js(`document.querySelector('#vista-live [data-vista="canali"]')?.click()`);
+
   await js('cutxProva.fermaTutto()');
   await manda({ tipo: 'master', volume: 1 });
   return ok;
