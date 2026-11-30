@@ -1,5 +1,5 @@
-# Ultimo stato - 30/11/2026 (controllo filosofia finito, pagina ripubblicata, aspetto le 8 risposte e01-e08)
-Fatto: lette le 14 risposte (d01-d14); controllo sulle fonti in ~/Progetti/cutx-note/round-finale/bozze/1-filosofia.md; pagina rifatta stesso URL https://claude.ai/artifact/AZzLGLw8c41Z3h9xgYUUZi (ArtifactData `muta`, nuove e01-e08). Verdetto: strada giusta (codice preparato, a vista, trasformato); non è il lato preferito dal manifesto. Strudel ha una policy anti-AI (contributi e testi); app a valle non nominate. In serata canzoni e codice li scrive lui.
-Va: citazioni forum/policy/Algorave controllate sul testo originale. Non va/non provato: muta con PLAY tenuto e scrittura «a tempo» solo proposte, mai calcolate in Strudel né sentite; nell'app niente è cambiato; README dice ancora «come un CDJ».
-File: .claude/ultimo.md; fuori repo bozze/1-filosofia.md, disegni/pagina-muta.html (vecchia: pagina-muta-v1.html).
-Prossimo: risposte e01-e08 -> documento finale in docs/superpowers/specs/, suo ok, writing-plans, tappa 1 «dal primo colpo» (bug n02); poi CLAUDE.md/DIREZIONE.md/README (via «CDJ», col suo ok).
+# Ultimo stato - 30/11/2026 (risposte e01-e08 arrivate; faccio le ultime domande prima del documento di progetto)
+Fatto: tutte le risposte lette; riassunto in ~/Progetti/cutx-note/round-finale/risposte-muta/DECISIONI-30-11.md; fonti salvate in ~/Progetti/cutx-note/fonti. Controllato: cimice senza AI/rete; FOCUS a schermo è solo una scritta; ROLL esiste (.ply 2-4-8).
+Va: direzione approvata da lui. Non va/non provato: muta con PLAY tenuto e scrittura «a tempo» mai calcolate né sentite; non definito cosa arriva sui canali non armati; app invariata.
+File: .claude/ultimo.md; fuori repo risposte-muta/, fonti/.
+Prossimo: sue risposte (formazione di arrivo, tasti drop, nome spazio vuoto, canzoni vere, testo filosofia CUTX) -> calcoli Strudel dei casi muta -> docs/superpowers/specs/ -> suo ok -> writing-plans -> tappa 1 (bug n02).
