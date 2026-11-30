@@ -1,5 +1,5 @@
-1. Fatto: progetto muta + tappa 1 scritto. Provino della muta (16 battute) ascoltato da Valerio: promosso. Vorrebbe la muta più lunga o a durata scelta.
-2. Funziona: provino incollato nel CUE suona. Preparata la versione a 32 battute (~/Progetti/cutx-note/spec-muta/provino/*-32.txt), controllata senza audio, da ascoltare.
-3. Manca: scelta della durata, ok al documento, sì/no su «stop · tutto» nel suo colpi.cutx. App invariata.
-4. File: docs/superpowers/specs/2026-11-30-muta-e-tappa-1-design.md, .claude/ultimo.md; fuori repo provino-lungo.mjs, transpila-lungo.mjs.
-5. Prossimo: aggiornare il documento con la durata scelta (proposta: 16/32/64, si sceglie prima di PLAY e resta); dopo l'ok, writing-plans solo tappa 1, codice scritto da Claude.
+1. Fatto: documento APPROVATO (docs/superpowers/specs/2026-11-30-muta-e-tappa-1-design.md). Il cambio canzone si chiama CAMBIO, durata 16/32/64 (parte da 32).
+2. Funziona: provini a 16 e 32 battute ascoltati e promossi (la 64 non ancora ascoltata).
+3. Manca: app invariata, il guasto «le clip partono a metà» c'è ancora. «stop · tutto»: ok a toglierlo (anche dal colpi.cutx negli stash), tasto vuoto, da fare insieme al codice.
+4. File: documento di progetto, .claude/ultimo.md.
+5. Prossimo: superpowers:writing-plans per la SOLA tappa 1 (parte B); codice scritto da Claude, non da Codex. Prima del codice: piano in poche righe e ok.
