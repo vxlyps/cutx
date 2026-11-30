@@ -52,7 +52,7 @@ La spec dice «lo scatto di ⌘Z deve salvare `zero`». Nel codice di oggi ⌘Z 
 - `ultimoSullaFrase(ciclo, uno, passo = 4) → number`: ultimo `uno + k·passo ≤ ciclo`.
 - `liveVuoto(livelli, confine) → boolean`: nessun livello con `provenienza !== 'controller'` e `a > confine`.
 - `stessaClip(nuovo, vecchio) → boolean`: uguali `ch`, `nome`, `provenienza` (che porta canzone e scena).
-- `zeroDi(nuovo, livelli, da, { inFrase, uno }) → number`: se un livello con `stessaClip`, `vecchio.da < da` e `vecchio.a > da` esiste, il suo `zero`; altrimenti `ultimoSullaFrase(da, uno)` se `inFrase`, se no `da`.
+- `zeroDi(nuovo, livelli, da, { inFrase, uno }) → number`: se un livello con `stessaClip`, `vecchio.da < da` e `vecchio.a > da` esiste, il suo `zero`; altrimenti `ultimoSullaFrase(da, uno)` se `inFrase`, se no `da`. **Correzione (compito 1):** vale come "suona a `da`" anche chi ha `a ≤ da` ma è in `scambiati` di un livello in attesa (`da` ≥ nuovo `da`) dello stesso CH; senza, rimpiazzo e OUT sullo stesso confine sono uguali. Il motore passa quindi i suoi livelli veri.
 - `ancora(pattern, zero) → pattern`: `zero ? pattern.late(zero) : pattern`.
 - `spostaScivolate(scivolate, zero) → scivolate`: copia con `t0`, `t1` diminuiti di `zero`; l'originale non cambia (resta in tempo del set).
 - `faseDi(zero, uno) → number` e `zeroDaFase(fase, uno) → number`: `fase = (((zero − uno) % 64) + 64) % 64`; `zeroDaFase = uno − ((64 − fase) % 64)` (mai dopo l'uno).
