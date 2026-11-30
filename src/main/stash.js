@@ -5,7 +5,7 @@ import { constants, existsSync, readFileSync, renameSync } from 'node:fs';
 import { copyFile, mkdir, readdir, readFile, rm, stat, statfs, utimes, writeFile } from 'node:fs/promises';
 import * as preferenze from './preferenze.js';
 import * as brano from '../renderer/brano.js';
-import { COLPI_PREDEFINITI } from '../renderer/colpi.js';
+import { COLPI_PREDEFINITI, aggiornaColpi } from '../renderer/colpi.js';
 import * as log from './log.js';
 import * as proj from './proj.js';
 import { leggiJson, mettiDaParte, scriviSicuro } from './scrivi-sicuro.js';
@@ -207,7 +207,10 @@ export async function leggiColpi() {
   if (!radice()) return null;
   const file = path.join(attivo(), 'colpi.cutx');
   try {
-    return await readFile(file, 'utf8');
+    const testo = await readFile(file, 'utf8');
+    const nuovo = aggiornaColpi(testo);
+    if (nuovo !== testo) await scriviSicuro(file, nuovo).catch(() => {}); // anche se non si può scrivere, vale il testo aggiornato
+    return nuovo;
   } catch {
     try {
       await writeFile(file, COLPI_PREDEFINITI);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COLPI_PREDEFINITI, dividiCatena, espandi, gradinoMs, leggiColpi, passiDi, rigaGlobaleAl, vociAl } from '../src/renderer/colpi.js';
+import { COLPI_PREDEFINITI, aggiornaColpi, dividiCatena, espandi, gradinoMs, leggiColpi, passiDi, rigaGlobaleAl, vociAl } from '../src/renderer/colpi.js';
 
 test('una catena si divide in voci, anche con funzioni dentro e virgole', () => {
   assert.deepEqual(dividiCatena('.fast(2)').map((v) => v.chiave), ['fast']);
@@ -25,13 +25,12 @@ test('i valori a gradini avanzano e si fermano sull\'ultimo', () => {
 test('il file dei colpi: gli otto predefiniti, nell\'ordine dei tasti', () => {
   const { colpi, errori } = leggiColpi(COLPI_PREDEFINITI);
   assert.deepEqual(errori, []);
-  assert.deepEqual(colpi.map((c) => c.nome), ['roll', 'spezza', 'mezzo', 'doppio', 'indietro', 'stop', 'sale', 'eco']);
-  assert.deepEqual(colpi.map((c) => c.bersaglio), ['beat', 'beat', 'beat', 'beat', 'beat', 'tutto', 'livello', 'tutto']);
+  assert.deepEqual(colpi.map((c) => c?.nome ?? null), ['roll', 'spezza', 'mezzo', 'doppio', 'indietro', null, 'sale', 'eco']);
+  assert.deepEqual(colpi.map((c) => c?.bersaglio ?? null), ['beat', 'beat', 'beat', 'beat', 'beat', null, 'livello', 'tutto']);
   const roll = colpi[0];
   assert.equal(roll.passi, 3);
   assert.deepEqual(vociAl(roll, 2), [{ chiave: 'ply', testo: '.ply(8)' }]);
   assert.equal(colpi[1].voci.length, 2);
-  assert.equal(rigaGlobaleAl(colpi[5], 0), 'all(x => x.gain(0))');
   assert.equal(rigaGlobaleAl(colpi[7], 0), 'all(x => x.delay(.7).delayfeedback(.6))');
   const sale = colpi[6];
   assert.equal(sale.base, 's("white*16").decay(.12).sustain(0)');
@@ -56,4 +55,15 @@ test('il bersaglio «spina» dei file vecchi vale «beat»', () => {
   const { colpi, errori } = leggiColpi('mezzo · spina · .slow(2)\ndoppio · beat · .fast(2)');
   assert.deepEqual(errori, []);
   assert.deepEqual(colpi.map((c) => c.bersaglio), ['beat', 'beat']);
+});
+
+test('il vecchio colpi.cutx: solo la riga predefinita dello stop diventa un posto vuoto', () => {
+  const vecchio = 'a · beat · .rev()\nstop · tutto · .gain(0)\nb · beat · .rev()\n';
+  const nuovo = aggiornaColpi(vecchio);
+  assert.equal(nuovo, 'a · beat · .rev()\n-\nb · beat · .rev()\n');
+  assert.equal(aggiornaColpi(nuovo), nuovo, 'una seconda volta non cambia niente');
+  assert.equal(aggiornaColpi(vecchio.replaceAll('\n', '\r\n')), nuovo.replaceAll('\n', '\r\n'), 'con gli a capo di Windows, che restano');
+  for (const mio of ['stop · tutto · .gain(.1)', '// stop · tutto · .gain(0)', 'stop · tutto · .gain(0).lpf(200)']) assert.equal(aggiornaColpi(mio), mio);
+  assert.deepEqual(leggiColpi(nuovo).colpi.map((c) => c?.nome ?? null), ['a', null, 'b']);
+  assert.deepEqual(leggiColpi(nuovo).errori, []);
 });

@@ -4,6 +4,7 @@
 //   // commenti e righe vuote si saltano
 //   nome · bersaglio · funzione Strudel
 //   nome · livello · codice del livello · catena
+//   -                          un tasto che resta vuoto
 //
 // - bersaglio `beat`: le righe vanno nella coda del beat (finché non c'è, il livello 1) o delle clip con la manopola tenuta premuta;
 // - bersaglio `tutto`: una riga globale all(x => …), per ogni livello;
@@ -21,12 +22,13 @@ export const COLPI_PREDEFINITI = `// colpi.cutx — una riga per colpo: nome · 
 //            tutto (una riga globale all(x => …) su ogni livello)
 //            livello (un livello temporaneo: nome · livello · codice · catena)
 // {2,4,8} = valori a gradini: avanzano ogni 2 battiti finché tieni premuto.
+// Una riga con solo - lascia quel tasto vuoto.
 roll · beat · .ply({2,4,8})
 spezza · beat · .degradeBy(.4).sometimesBy(.3, x => x.ply(2))
 mezzo · beat · .slow(2)
 doppio · beat · .fast(2)
 indietro · beat · .rev()
-stop · tutto · .gain(0)
+-
 sale · livello · s("white*16").decay(.12).sustain(0) · .hpf({400,900,2000,4500,9000}).gain({.08,.12,.16,.2,.26})
 eco · tutto · .delay(.7).delayfeedback(.6)
 `;
@@ -82,7 +84,10 @@ export const espandi = (testo, k) => String(testo).replace(GRADINI, (_, g) => {
   return v[Math.min(Math.max(0, k), v.length - 1)];
 });
 
-// Il file → { colpi, errori }. Ogni colpo: { nome, bersaglio, base, catena, voci, passi, riga }.
+// Lo «stop» non è più fra i colpi: in un file già creato quella riga, solo se è rimasta com'era di fabbrica, diventa un posto vuoto.
+export const aggiornaColpi = (testo) => String(testo).replace(/^stop · tutto · \.gain\(0\)(?=\r?$)/gm, '-');
+
+// Il file → { colpi, errori }. Ogni colpo: { nome, bersaglio, base, catena, voci, passi, riga }; un posto vuoto è null.
 export function leggiColpi(testo) {
   const colpi = [];
   const errori = [];
@@ -91,6 +96,7 @@ export function leggiColpi(testo) {
     .forEach((riga, i) => {
       const r = riga.trim();
       if (!r || r.startsWith('//')) return;
+      if (r === '-') return colpi.push(null);
       const campi = r.split(SEPARATORE).map((x) => x.trim());
       const [nome, bersaglioScritto, ...resto] = campi;
       const bersaglio = bersaglioScritto === 'spina' ? 'beat' : bersaglioScritto; // «spina» è il nome vecchio del beat

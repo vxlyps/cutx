@@ -476,7 +476,9 @@ test('pagina B: premere una manopola rimette quel parametro (toglie la riga dall
 // --- i colpi ---
 import { COLPI_PREDEFINITI } from '../src/renderer/colpi.js';
 
-function conColpi(livelli = [L(1, 'drum'), L(2, 'basso'), L(3, 'pad')]) {
+// lo stop non è più fra i predefiniti: chi lo vuole lo riscrive nel suo file, e deve funzionare come prima
+const COLPI_CON_STOP = COLPI_PREDEFINITI.replace(/^-$/m, 'stop · tutto · .gain(0)');
+function conColpi(livelli = [L(1, 'drum'), L(2, 'basso'), L(3, 'pad')], testo = COLPI_CON_STOP) {
   const t = prova(livelli);
   t.azioni.codaQ = (id, riga, g) => t.log.push(['codaQ', id, riga, g]);
   t.azioni.togliQ = (id, chiave, g) => t.log.push(['togliQ', id, chiave, g]);
@@ -486,10 +488,20 @@ function conColpi(livelli = [L(1, 'drum'), L(2, 'basso'), L(3, 'pad')]) {
   };
   t.azioni.livelloTemp = (chiave, def, g) => t.log.push(['livelloTemp', chiave, def, g]);
   t.azioni.colpiGriglia = () => 0.25;
-  t.c.colpi.carica(COLPI_PREDEFINITI);
+  t.c.colpi.carica(testo);
   const tasti = Object.fromEntries(['roll', 'spezza', 'mezzo', 'doppio', 'indietro', 'stop', 'sale', 'eco'].map((n, i) => [n, t.c.tab.tasti[8 + i]]));
   return { ...t, tasti };
 }
+
+test('il tasto 6 col posto vuoto non fa niente', () => {
+  const t = conColpi(undefined, COLPI_PREDEFINITI);
+  const quanti = t.log.length;
+  t.c.riceve(tasto(t.tasti.stop, true));
+  t.c.riceve(tasto(t.tasti.stop, false));
+  assert.deepEqual(t.log.slice(quanti).filter((x) => ['globale', 'taglio', 'codaQ', 'livelloTemp', 'riga'].includes(x[0])), []);
+  t.c.riceve(tasto(t.tasti.eco, true));
+  assert.ok(t.log.some((x) => x[0] === 'globale' && x[1] === 'colpo:eco'), 'gli altri tasti tengono il loro numero');
+});
 
 test('i colpi: gli otto del file, nell\'ordine dei tasti 9–16', () => {
   const { c } = conColpi();

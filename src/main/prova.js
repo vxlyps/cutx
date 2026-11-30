@@ -2941,7 +2941,7 @@ async function provaColpi({ finestre, scrivi }) {
   const live = () => chiedi(finestre.live, 'globalThis.cutxStato?.()');
   const attivi = async () => (await live()).livelli.filter((l) => l.a === null);
   const midi = (...b) => js(`cutxProva.controllerMidi.riceve(${JSON.stringify(b)})`);
-  const tastoColpo = async (nome) => js(`cutxProva.controllerMidi.tab.tasti[8 + cutxProva.controllerMidi.colpi.colpi.findIndex((c) => c.nome === '${nome}')]`);
+  const tastoColpo = async (nome) => js(`cutxProva.controllerMidi.tab.tasti[8 + cutxProva.controllerMidi.colpi.colpi.findIndex((c) => c?.nome === '${nome}')]`);
   const registra = async (s) => {
     await chiedi(finestre.live, 'cutxRegistro(true)');
     await aspetta(s);
@@ -2955,8 +2955,12 @@ async function provaColpi({ finestre, scrivi }) {
   const beat = await entra('beat', 's("sine*16").gain(.0001)');
   const pezzo = await entra('pezzo', 's("sine*8").gain(.0001)');
   await aspetta(3);
-  const nomi = await js('cutxProva.controllerMidi.colpi.colpi.map((c) => c.nome).join()');
-  controlla('colpi.cutx caricato dallo stash: gli otto colpi nell\'ordine dei tasti', nomi === 'roll,spezza,mezzo,doppio,indietro,stop,sale,eco', nomi);
+  const nomi = await js(`cutxProva.controllerMidi.colpi.colpi.map((c) => c?.nome ?? '-').join()`);
+  controlla('colpi.cutx caricato dallo stash: sette colpi nell\'ordine dei tasti, il sesto posto vuoto', nomi === 'roll,spezza,mezzo,doppio,indietro,-,sale,eco', nomi);
+  await midi(0x90, await js('cutxProva.controllerMidi.tab.tasti[13]'), 127);
+  await aspetta(0.6);
+  controlla('tasto 6: non fa niente (nessuna riga globale, nessun taglio)', (await live()).globali.length === 0 && (await live()).tagliato === false);
+  await midi(0x90, await js('cutxProva.controllerMidi.tab.tasti[13]'), 0);
 
   // doppio sul beat: la riga .fast(2) entra sul battito, il ritmo raddoppia; al rilascio torna a tempo
   const sulla16 = (c) => Math.abs(c * 16 - Math.round(c * 16)) < 1e-6;
@@ -3004,6 +3008,8 @@ async function provaColpi({ finestre, scrivi }) {
   await aspetta(1.2);
   await js('cutxProva.pila.seleziona(null)'); // esc: niente selezionato → i colpi tornano sul beat
 
+  // lo stop non è più fra i predefiniti: chi lo riscrive nel suo file deve ritrovarlo com'era (qui si carica solo in memoria)
+  await js(`window.cutx.leggiColpi().then((t) => cutxProva.controllerMidi.colpi.carica(t.replace(/^-$/m, 'stop · tutto · .gain(0)')))`);
   // stop: una riga globale su tutto (all(x => x.gain(0))), a tempo; rilascio a tempo
   const stop = await tastoColpo('stop');
   await chiedi(finestre.live, 'cutxRegistro(true)');

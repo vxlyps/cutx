@@ -64,6 +64,7 @@ export class GestoreColpi {
     const c = this.c;
     if (giu) {
       const colpo = this.colpi[i];
+      if (colpo === null) return; // un tasto lasciato vuoto apposta: non fa e non dice niente
       if (!colpo) return c.riga(this.errori.length ? `colpo ${i + 1}: non assegnato (controlla colpi.cutx)` : `colpo ${i + 1}: non assegnato in colpi.cutx`);
       if (this.attivi.has(i)) return;
       // una manopola tenuta con un colpo: non è più un muto

@@ -150,6 +150,7 @@ export class PaginaController {
     stop.append(sTesto, sSelect);
     const elenco = crea('div', 'ctl-colpi-elenco');
     c.colpi.colpi.forEach((colpo, i) => {
+      if (!colpo) return; // posto vuoto: gli altri tengono il numero del loro tasto
       const r = crea('div', 'ctl-colpo');
       r.append(crea('span', 'lbl', `${i + 9} · ${NOMI_TASTI[8 + i]}`), crea('span', '', colpo.nome), crea('span', 'lbl', colpo.bersaglio), crea('span', 'ctl-catena', colpo.catena));
       elenco.append(r);
