@@ -31,6 +31,7 @@ import { suoniNuovi } from './suoni-nuovi.js';
 import { caricaSuoniStrudel } from './suoni-strudel.js';
 import { annulla, filtroEntra, filtroEsce, programma, taglia } from './dissolvenza.js';
 import { chiEsce } from './transizioni.js';
+import { ancora, confineGriglia, liveVuoto, spostaScivolate, zeroDaFase, zeroDi } from './ancora.js';
 import { N_CH_MIXER, applicaMessaggioCh, chNeutro, guadagnoLivello } from './mixer.js';
 import { guasto, sicuro } from './guasto.js';
 
@@ -295,8 +296,9 @@ function nuovoLivello(codice, pattern, { nome, provenienza, scritto = false } = 
     nome: nome ?? 'scratch',
     provenienza: provenienza ?? '',
     codice,
-    pattern, // quello che suona: la base con la coda sopra
-    base: pattern, // il codice compilato, senza coda
+    pattern, // quello che suona: la base con la coda sopra, spostata di `zero`
+    base: pattern, // il codice compilato, senza coda e mai ancorato
+    zero: 0, // il ciclo da cui il suo giro comincia (ancora.js); 0 = il tempo del set com'è
     coda: [], // ['.lpf(1200)', …]: coda.js
     inizio: 0, // dove finisce il preambolo del brano nel codice (il proiettore può nasconderlo)
     codaErrore: null,
@@ -372,7 +374,7 @@ const idBeat = () => livelli.find((x) => x.a === Infinity)?.id ?? null;
 const eBeatVera = (l) => eNomeBeat(l.nome) || (!livelli.some((x) => eNomeBeat(x.nome) && x.a === Infinity) && l.id === idBeat());
 
 function metteCoda(l) {
-  const r0 = applicaCoda(l.base, l.coda, { scivolate: l.scivolate, segnale: signal });
+  const r0 = applicaCoda(l.base, l.coda, { scivolate: spostaScivolate(l.scivolate, l.zero), segnale: signal });
   if (r0.errore) {
     l.codaErrore = r0.errore; // continua la versione di prima
     return;
@@ -383,6 +385,7 @@ function metteCoda(l) {
     return;
   }
   l.codaErrore = null;
+  const nuovo = ancora(r.pattern, l.zero); // prima gli effetti, poi l'ancora (ancora.js); il cambio sul battito resta in tempo del set
   if (l.codaRitmica && rip.mappa) {
     // un effetto ritmico (fast, rev…): entra sul battito successivo, il vecchio e il nuovo non si sovrappongono mai
     // un cambio già in attesa del suo battito prende anche questo; uno il cui battito è già programmato è finito: se ne parte un altro
@@ -390,15 +393,15 @@ function metteCoda(l) {
     const vecchio = pendente ? l.commuta.vecchio : l.commuta ? l.commuta.nuovo : l.pattern;
     const B = pendente ? l.commuta.B : battitoDopo(l.griglia ?? 0.25);
     l.griglia = undefined;
-    l.commuta = { B, vecchio, nuovo: r.pattern };
-    l.pattern = commuta(vecchio, r.pattern, B);
+    l.commuta = { B, vecchio, nuovo };
+    l.pattern = commuta(vecchio, nuovo, B);
     if (!l.sfuma) micro(l, B);
   } else if (l.commuta && l.commuta.B > (rip.fine ?? 0)) {
-    l.commuta.nuovo = r.pattern; // un cambio in attesa del suo battito: prende anche questo
-    l.pattern = commuta(l.commuta.vecchio, r.pattern, l.commuta.B);
+    l.commuta.nuovo = nuovo; // un cambio in attesa del suo battito: prende anche questo
+    l.pattern = commuta(l.commuta.vecchio, nuovo, l.commuta.B);
   } else {
     l.commuta = null;
-    l.pattern = r.pattern;
+    l.pattern = nuovo;
   }
   l.codaRitmica = false;
   l.strisciaCiclo = null; // le note del ciclo si rifanno
@@ -518,20 +521,31 @@ async function entra(m) {
   return p.errore ? p : applicaEntra(m, p.c);
 }
 
-// Il confine in cui entra qualcosa «tra N cicli»: il prossimo confine più N−1 cicli.
-const confineTra = (cicli = 1) => rip.prossimoConfine() + Math.max(1, cicli) - 1;
+// Il confine in cui entra o esce qualcosa «tra N cicli»: il primo punto non ancora passato della griglia da N, contata dall'uno.
+const confineTra = (cicli = 1) => confineGriglia(rip.prossimoConfine(), Math.max(1, cicli), ancoraFrase);
+// Lo stesso per chi entra: a live vuoto non c'è niente con cui andare a tempo, si entra al prossimo ciclo (e lì rinasce l'uno).
+const vuotoAdesso = () => liveVuoto(livelli, rip.prossimoConfine());
+const confineLancio = (cicli) => (vuotoAdesso() ? rip.prossimoConfine() : confineTra(cicli));
 
 // `daFisso`: il ciclo d'arrivo deciso da chi manda un gruppo (PLAY): vale per tutti allo stesso modo.
-function applicaEntra({ codice, nome, provenienza, ch = null, drum, cicli = 1, scritto = false, volume, dissolvenza, coda, inizio, subito = false, griglia = 0, beat = null, alle = null, rampa = null, transizione = null, unico = false }, c, daFisso = null) {
+function applicaEntra({ codice, nome, provenienza, ch = null, drum, cicli = 1, scritto = false, volume, dissolvenza, coda, inizio, subito = false, griglia = 0, beat = null, alle = null, rampa = null, transizione = null, unico = false, inFrase = false, fase }, c, daFisso = null) {
   // subito (il riser del fader): entra dal primo punto non ancora programmato, senza aspettare il confine del ciclo
   // (con una griglia — i colpi — entra sul primo punto della griglia)
-  let da = daFisso ?? (subito ? (griglia ? battitoDopo(griglia) : rip.fine ?? rip.ciclo(ac.currentTime)) : confineTra(cicli));
+  const vuoto = !subito && vuotoAdesso(); // va chiesto prima di toccare i livelli: un rimpiazzo li farebbe sembrare usciti
+  let da = daFisso ?? (subito ? (griglia ? battitoDopo(griglia) : rip.fine ?? rip.ciclo(ac.currentTime)) : confineLancio(cicli));
   // armare il drop: se un cambio di scena è in attesa, la clip entra insieme a lui
   if (daFisso === null && Number.isFinite(alle) && alle > da - 1e-9 && alle <= da + 64) da = alle;
   const l = nuovoLivello(codice, c.pattern, { nome, provenienza, scritto }, da);
   l.ch = ch ?? null; // il CH (CH1…CH8) in cui sta: l'identità del livello è CH + nome, la stessa clip in due CH = due livelli
   l.beat = beat; // il beat porta con sé le sue scene (◀ ▶ li scorrono) e quello da cui parte: { base, indice, scene }
   l.drum = !!drum; // una clip segnata «· drum»: sotto la sua card c'è l'onda (come per il beat)
+  if (vuoto) {
+    ancoraFrase = da; // a live vuoto la frase riparte da 1 con chi entra
+    pubblicaMappa();
+  }
+  // da dove comincia il suo giro. Va calcolato PRIMA del ciclo che segue: lì cambiano le uscite e chi aveva fatto posto (ancora.js).
+  l.zero = subito ? 0 : Number.isFinite(fase) ? zeroDaFase(fase, ancoraFrase) : zeroDi(l, livelli, da, { inFrase, uno: ancoraFrase });
+  l.pattern = ancora(l.base, l.zero);
   const d = dissolvenzaDi(dissolvenza);
   const scambi = [];
   for (const vecchio of livelli) {
@@ -665,9 +679,11 @@ function riprendiDalParacadute(dissolvenza) {
     dissolvi(p, 'esce', Math.max(p.da, confine), d.cicli, d.esce);
   }
   for (const s of paracadute.salvati) {
-    const l = nuovoLivello(s.codice, s.pattern, { nome: s.nome, provenienza: s.provenienza, scritto: true }, confine);
-    l.volume = s.volume;
-    l.muto = s.muto;
+    const l = nuovoLivello(s.codice, s.base, { nome: s.nome, provenienza: s.provenienza, scritto: true }, confine);
+    const { zero, coda, inizio, beat, ch, drum, volume, muto } = s;
+    Object.assign(l, { zero, coda, inizio, beat, ch, drum, volume, muto });
+    l.pattern = ancora(l.base, l.zero);
+    if (l.coda.length || globali.size) metteCoda(l);
     livelli.push(l);
   }
   paracadute = null;
@@ -712,7 +728,7 @@ async function gruppo({ cicli = 1, entrate = [], uscite = [] }) {
   if (!rip.mappa) return { errore: 'il live si sta ancora avviando: riprova tra un attimo' };
   const pronte = [];
   for (const m of entrate) pronte.push(await preparaEntra(m));
-  const da = confineTra(cicli);
+  const da = confineLancio(cicli);
   const risposte = entrate.map((m, k) => (pronte[k].errore ? { errore: pronte[k].errore } : applicaEntra(m, pronte[k].c, da)));
   for (const u of uscite) togli(u.livello, u.dissolvenza, false, 0, 1, da);
   return { da, risposte };
@@ -767,6 +783,7 @@ const descrivi = (l) => ({
   ch: l.ch ?? null,
   codice: l.codice,
   coda: l.coda,
+  zero: l.zero,
   scivola: l.scivolate,
   inizio: l.inizio,
   codaErrore: l.codaErrore,
@@ -1251,6 +1268,8 @@ function stato() {
     globali: [...globali.values()],
     breakFattore,
     tagliato,
+    ancoraFrase: LIVE ? ancoraFrase : undefined,
+    inizioSet: LIVE ? inizioSet : undefined,
     master: LIVE ? masterVoluto : undefined,
     volumeCuffia: volumeCuffia ? volumeCuffiaVoluto : undefined,
     guadagnoProva: guadagnoProva ? guadagnoProvaVoluto : undefined, // il preascolto: volume della clip × volume del CH

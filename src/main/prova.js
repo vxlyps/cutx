@@ -213,6 +213,7 @@ export async function prova({ finestre, cartellaLog, parti = ['robustezza', 'bra
   if (parti.includes('pausa')) ok = (await sicura('pausa', provaPausa)) && ok;
   if (parti.includes('scrittura')) ok = (await sicura('scrittura', provaScrittura)) && ok;
   if (parti.includes('colpi')) ok = (await sicura('colpi', provaColpi)) && ok;
+  if (parti.includes('zero')) ok = (await sicura('zero', provaZero)) && ok;
   if (parti.includes('copia-stash')) ok = (await sicura('copia-stash', provaCopiaStash)) && ok;
   if (parti.includes('apertura')) ok = (await sicura('apertura', provaApertura)) && ok;
   if (parti.includes('clip-visibili')) ok = (await sicura('clip-visibili', provaClipVisibili)) && ok;
@@ -3046,6 +3047,164 @@ async function provaColpi({ finestre, scrivi }) {
   await aspetta(2.5);
   controlla('paracadute dal tasto: tenuto un secondo parte (livello «paracadute» in arrivo/attivo)', (await live()).livelli.some((l) => l.nome === 'paracadute'), JSON.stringify((await live()).livelli.map((l) => l.nome)));
   await js('cutxProva.fermaTutto()');
+  return ok;
+}
+
+// --- «dal primo colpo»: ogni clip parte dal suo inizio, sulla griglia (npm run prova:parte -- zero) ---
+async function provaZero({ finestre, scrivi }) {
+  let ok = true;
+  const controlla = (nome, vero, dettagli = '') => {
+    scrivi(`${vero ? 'OK   ' : 'FALLITO'} ${nome}${!vero && dettagli ? ` · ${dettagli}` : ''}`);
+    ok &&= !!vero;
+  };
+  const js = (codice) => chiedi(finestre.controllo, codice);
+  const live = () => chiedi(finestre.live, 'globalThis.cutxStato?.()');
+  const manda = (m) => js(`cutxProva.motori.live.manda(${JSON.stringify(m)})`);
+  const richiesta = (m) => js(`cutxProva.motori.live.richiesta(${JSON.stringify(m)})`);
+  const entra = (m) => richiesta({ tipo: 'entra', provenienza: 'prova', cicli: 1, scritto: true, ...m });
+  const livello = async (id) => (await live()).livelli.find((l) => l.id === id);
+  const SEQ = ['c3', 'd3', 'e3', 'f3'];
+  const SALITA = 'note("<c3 d3 e3 f3>").s("sine").gain(.0001)';
+  const BEAT = 's("sine*4").gain(.0001)';
+  const mod = (x, n) => ((x % n) + n) % n;
+  const aspettaCiclo = (c) => aspettaChe(async () => (await live()).ciclo >= c, 40);
+  // aspetta di essere poco dopo un ciclo che sta `resto` oltre la frase da 4: così il confine dopo NON è sulla griglia da 4
+  const finoA = async (resto) => {
+    for (let i = 0; i < 400; i++) {
+      const s = await live();
+      const x = mod(s.ciclo - (s.ancoraFrase ?? 0), 4);
+      if (x > resto + 0.1 && x < resto + 0.45) return s.ciclo;
+      await aspetta(0.05);
+    }
+    return null;
+  };
+  // le note programmate di un livello dal ciclo `da` al ciclo `fino`: [ciclo, nota]
+  const suona = async (id, da, fino) => {
+    await chiedi(finestre.live, 'cutxRegistro(true)');
+    await aspettaCiclo(fino + 0.3);
+    return (await chiedi(finestre.live, 'cutxRegistro(false)')).filter((e) => e[0] === id && e[1] >= da - 1e-6 && e[1] < fino - 1e-6).map((e) => [e[1], e[3]]);
+  };
+  // ogni nota è quella che il giro, partito da `zero` e rallentato di `lento`, ha in quel punto
+  const inFase = (note, zero, lento = 1) => note.length > 0 && note.every(([c, n]) => n === SEQ[mod(Math.floor((c - zero) / lento + 1e-6), 4)]);
+  const racconta = (...x) => JSON.stringify(x);
+  const daCapo = async () => {
+    await js('cutxProva.fermaTutto()');
+    await aspetta(0.5);
+  };
+
+  await daCapo();
+  await manda({ tipo: 'master', volume: 0 });
+  await manda({ tipo: 'tempo', bpm: 240 }); // un ciclo al secondo
+  await aspettaChe(async () => (await live()).cps === 1, 10);
+
+  await entra({ nome: 'base', codice: BEAT });
+  await finoA(0);
+  const salita = await entra({ nome: 'salita', codice: SALITA, cicli: 4 });
+  let note = await suona(salita.livello, salita.da, salita.da + 4);
+  let uno = (await live()).ancoraFrase;
+  controlla('salita lanciata in un punto qualsiasi: entra sulla griglia da 4', mod(salita.da - uno, 4) === 0, racconta(salita.da, uno));
+  controlla('salita lanciata in un punto qualsiasi: si sente dal suo inizio (c3 d3 e3 f3)', note.length === 4 && note.map((n) => n[1]).join() === SEQ.join(), racconta(note));
+
+  await finoA(1);
+  const primaZero = (await livello(salita.livello))?.zero;
+  const modifica = await entra({ nome: 'salita', codice: `${SALITA}.pan(.5)` });
+  note = await suona(modifica.livello, modifica.da, modifica.da + 4);
+  const dopoZero = (await livello(modifica.livello))?.zero;
+  controlla('modifica sul posto: entra al ciclo dopo, fuori dalla griglia da 4', mod(modifica.da - salita.da, 4) !== 0, racconta(modifica.da, salita.da));
+  controlla('modifica sul posto: stesso zero, il giro continua', Number.isFinite(primaZero) && dopoZero === primaZero && inFase(note, primaZero), racconta(primaZero, dopoZero, note));
+
+  await finoA(1);
+  const aMano = await entra({ nome: 'nuovo a mano', codice: SALITA, inFrase: true });
+  note = await suona(aMano.livello, aMano.da, aMano.da + 4);
+  const zMano = (await livello(aMano.livello))?.zero;
+  controlla('testo nuovo a mano: entra al ciclo dopo, in fase con la frase da 4', mod(aMano.da - uno, 4) !== 0 && mod(zMano - uno, 4) === 0 && aMano.da - zMano > 0 && aMano.da - zMano < 4 && inFase(note, zMano), racconta(aMano.da, zMano, uno, note));
+
+  await daCapo();
+  await entra({ nome: 'base', codice: BEAT });
+  await finoA(0);
+  const coda = await entra({ nome: 'salita', codice: SALITA });
+  await aspettaCiclo(coda.da + 1.2);
+  await manda({ tipo: 'coda', livello: coda.livello, imposta: ['.slow(2)'] });
+  await aspetta(0.6);
+  let da = Math.ceil((await live()).ciclo);
+  note = await suona(coda.livello, da, da + 4);
+  controlla('coda .slow(2): rallenta contando da dove è partita la clip', inFase(note, coda.da, 2), racconta(coda.da, note));
+  await manda({ tipo: 'coda', livello: coda.livello, togli: ['slow'] });
+  await aspetta(0.6);
+  da = Math.ceil((await live()).ciclo);
+  note = await suona(coda.livello, da, da + 4);
+  controlla('coda tolta: il giro torna al suo posto', inFase(note, coda.da), racconta(coda.da, note));
+
+  const inizioSet = (await live()).inizioSet;
+  await daCapo();
+  uno = (await live()).ancoraFrase;
+  const alLancio = await finoA(1);
+  const vuoto = await entra({ nome: 'salita', codice: SALITA, cicli: 4 });
+  let s = await live();
+  controlla('live vuoto: entra al prossimo ciclo anche con «entra tra 4»', vuoto.da - alLancio < 1.2, racconta(alLancio, vuoto.da));
+  controlla('live vuoto: l\'uno rinasce lì, l\'inizio del set resta', s.ancoraFrase === vuoto.da && Number.isFinite(inizioSet) && s.inizioSet === inizioSet, racconta(s.ancoraFrase, vuoto.da, inizioSet, s.inizioSet));
+
+  await daCapo();
+  uno = (await live()).ancoraFrase;
+  await finoA(1);
+  const errori = await richiesta({ tipo: 'gruppo', cicli: 4, entrate: [{ nome: 'rotto', codice: 's("sine*4".gain(', provenienza: 'prova' }], uscite: [] });
+  s = await live();
+  controlla('PLAY tutto in errore a live vuoto: l\'uno non si sposta', Number.isFinite(uno) && !!errori?.risposte?.[0]?.errore && s.ancoraFrase === uno, racconta(uno, s.ancoraFrase, errori));
+
+  await daCapo();
+  uno = (await live()).ancoraFrase;
+  await finoA(1);
+  await entra({ nome: 'sale', codice: BEAT, provenienza: 'controller', subito: true });
+  await aspetta(0.5);
+  s = await live();
+  const conRiser = s.ancoraFrase;
+  await finoA(1);
+  const dopoRiser = await entra({ nome: 'salita', codice: SALITA, cicli: 4 });
+  s = await live();
+  controlla('solo un temporaneo: non sposta l\'uno', Number.isFinite(uno) && conRiser === uno, racconta(uno, conRiser));
+  controlla('solo un temporaneo: il live conta come vuoto, il lancio rinasce l\'uno', s.ancoraFrase === dopoRiser.da, racconta(s.ancoraFrase, dopoRiser.da));
+
+  await daCapo();
+  await entra({ nome: 'base', codice: BEAT });
+  await finoA(0);
+  const para = await entra({ nome: 'salita', codice: SALITA });
+  await aspettaCiclo(para.da + 0.5);
+  await manda({ tipo: 'coda', livello: para.livello, imposta: ['.slow(2)'] });
+  await aspetta(1.5);
+  await richiesta({ tipo: 'paracadute', codice: BEAT });
+  await aspetta(2.2);
+  const ritorno = await richiesta({ tipo: 'paracadute', codice: BEAT });
+  note = [];
+  const tornata = (await live()).livelli.find((l) => l.nome === 'salita' && l.a === null);
+  if (tornata) note = await suona(tornata.id, ritorno.da, ritorno.da + 4);
+  controlla('paracadute e ritorno: stesso zero e stessa coda', tornata?.zero === para.da && tornata?.coda.join() === '.slow(2)', racconta(para.da, tornata?.zero, tornata?.coda));
+  controlla('paracadute e ritorno: lo spostamento non si somma due volte', inFase(note, para.da, 2), racconta(para.da, note));
+
+  await daCapo();
+  await entra({ nome: 'base', codice: BEAT });
+  await finoA(0);
+  const a = await entra({ nome: 'salita', codice: SALITA });
+  await aspettaCiclo(a.da + 0.5);
+  await entra({ nome: 'salita', codice: SALITA, cicli: 8 });
+  const b2 = await entra({ nome: 'salita', codice: `${SALITA}.pan(.5)`, cicli: 8 });
+  const zB = (await livello(b2.livello))?.zero;
+  controlla('B in attesa rilanciato: la fase resta quella di A che suona', zB === a.da, racconta(a.da, b2.da, zB));
+
+  await daCapo();
+  await entra({ nome: 'base', codice: BEAT });
+  await finoA(0);
+  const esce = await entra({ nome: 'salita', codice: SALITA });
+  await aspettaCiclo(esce.da + 0.5);
+  await finoA(0);
+  await manda({ tipo: 'togli', livello: esce.livello, cicli: 4 });
+  await aspetta(0.2);
+  const rientra = await entra({ nome: 'salita', codice: SALITA, cicli: 4 });
+  const uscito = (await livello(esce.livello))?.a;
+  note = await suona(rientra.livello, rientra.da, rientra.da + 4);
+  controlla('OUT e rilancio sullo stesso confine: la clip riparte', uscito === rientra.da && (await livello(rientra.livello))?.zero === rientra.da && inFase(note, rientra.da), racconta(uscito, rientra.da, note));
+
+  await js('cutxProva.fermaTutto()');
+  await manda({ tipo: 'master', volume: 1 });
   return ok;
 }
 
