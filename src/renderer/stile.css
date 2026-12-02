@@ -3832,7 +3832,7 @@ input[type='checkbox'] {
 .tasto-next.on { background: var(--testo); color: #050604; }
 
 /* LIVE e NEXT sulle card del CUE (solo scritte, bianco e verde) */
-.card.in-live .nome-sezione::after, .pillola.in-live::after { content: ' · LIVE'; color: var(--marcio); }
+.card.in-live .nome-sezione::after { content: ' · LIVE'; color: var(--marcio); }
 .card.in-next .nome-sezione::after { content: ' · NEXT'; color: var(--testo); }
 .card.in-live.in-next .nome-sezione::after { content: ' · LIVE → NEXT'; }
 .pillola.in-live { color: var(--marcio); }

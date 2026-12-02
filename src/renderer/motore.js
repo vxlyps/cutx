@@ -463,7 +463,12 @@ function pianificaCoda() {
 // { livello, imposta: ['.lpf(1200)'], togli: ['lpf'], pulisci: true, origine: 'mano' | 'manopola', scivolata: cicli } — nell'ordine: pulisci, togli, imposta.
 // Cambiata a mano (CUE, card, jam) un numero scivola in `scivolata` cicli; dalle manopole segue subito la mano. Un effetto ritmico entra sul battito.
 function cambiaCoda(m) {
-  const l = livelli.find((x) => x.id === m.livello && x.a === Infinity);
+  let l = livelli.find((x) => x.id === m.livello && x.a === Infinity);
+  if (!l && m.origine === 'manopola') {
+    // un tasto tenuto (MEZZO…) e il beat cambia scena: il livello nuovo ha ereditato la coda, il rilascio va a lui
+    const vecchio = livelli.find((x) => x.id === m.livello);
+    if (vecchio) l = livelli.find((x) => x !== vecchio && x.nome === vecchio.nome && (x.ch ?? null) === (vecchio.ch ?? null) && x.a === Infinity);
+  }
   if (!l) return;
   let coda = m.pulisci ? [] : l.coda;
   for (const chiave of m.togli ?? []) coda = togliVoce(coda, chiave);

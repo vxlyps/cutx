@@ -1,5 +1,7 @@
-1. Fatto: TAPPA 1 «Dal primo colpo» completa e online. Prove più svelte: prova:parte gestisce il volume da sola. Decisioni prese: in fondo al piano della tappa 1.
-2. Funziona: node --test 607/0; tutte le parti automatiche lanciate. Manca la prova a orecchio di Valerio (5 punti nella pagina di avanzamento).
-3. Non va, c'era già: passaggio 7, controller 1 (fader), sfoglia 1 (kit); in giri lunghi qualche parte balla (elenco in CLAUDE.md).
-4. Pagina da tenere aggiornata: https://claude.ai/artifact/QQZKE4ukPVr2ozdspEcqjJ
-5. Prossimo (Valerio: avanti in autonomia, fermarsi per decisioni drastiche): tappa 2 «Drop e mani», piano prima del codice; leggere memoria project_rotta-risposte e PROSSIMI. Tasto 6 lo sceglie lui; VUOTO, se è il vecchio stop, anche.
+# Ultimo stato - 02/12/2026
+
+- Fatto: tappa 2a provata a orecchio da Valerio (8 punti su 8 ok, tranne un guasto). Sistemato: MEZZO tenuto mentre il beat cambia scena restava a metà velocità (il livello nuovo ereditava la coda, il rilascio andava al vecchio: `cambiaCoda` in `motore.js` ora segue il successore, solo per origine `manopola`). Tolta la scritta « · LIVE» dalle pillole dei beat (restano verde e contorno).
+- Funziona: `node --test` 628/0; `prova:parte colpi` 32/32 (2 nuove prove in fondo a `provaColpi`; senza la correzione la nuova fallisce, verificato).
+- Non verificato: la scritta tolta non è stata guardata a schermo; `sfoglia` non lanciata; guasti vecchi (passaggio 7, controller 1) invariati.
+- File: `src/renderer/motore.js`, `src/renderer/stile.css`, `src/main/prova.js`.
+- Prossimo: Valerio risponde alle 3 scelte della 2b (pagina https://claude.ai/artifact/ExrPb4X6MmyFH9Ad8fzo2q: da dove si sceglie il canale, fader del nano, nome IN MANO/FOCUS/TOCCO); poi piano in poche righe, ok, codice.

@@ -3142,6 +3142,22 @@ async function provaColpi({ finestre, scrivi }) {
   await aspettaChe(async () => (await live()).ciclo >= r.da + 5, 30);
   controlla('uscita la salita, il drop non entra', (await delBeat()).length === 0, JSON.stringify(await delBeat()));
 
+  // MEZZO tenuto mentre il beat cambia scena: il livello nuovo eredita la coda, il rilascio deve toglierla anche a lui
+  await js('cutxProva.fermaTutto()');
+  await aspetta(0.5);
+  const beatA = await entra('beat', 's("sine*16").gain(.0001)', 0);
+  await aspetta(3);
+  const tastoMezzo = await tastoColpo('mezzo');
+  await midi(0x90, tastoMezzo, 127);
+  await aspetta(0.8);
+  await entra('beat', 's("sine*16").gain(.0002)', 0);
+  await aspettaChe(async () => (await attivi()).some((l) => l.nome === 'beat' && l.id !== beatA.livello), 30);
+  const nuovoBeat = (await attivi()).find((l) => l.nome === 'beat');
+  controlla('MEZZO tenuto: il beat nuovo ha ereditato .slow(2)', !!nuovoBeat && nuovoBeat.coda.includes('.slow(2)'), JSON.stringify(nuovoBeat?.coda));
+  await midi(0x90, tastoMezzo, 0);
+  await aspetta(1.5);
+  controlla('MEZZO lasciato dopo il cambio di scena: il beat nuovo torna a tempo', !((await attivi()).find((l) => l.nome === 'beat')?.coda ?? []).includes('.slow(2)'), JSON.stringify((await attivi()).find((l) => l.nome === 'beat')?.coda));
+
   await js('cutxProva.fermaTutto()');
   return ok;
 }
