@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Controller } from '../src/renderer/controller.js';
-import { righeSweep, ereditaRighe, MANOPOLE_MANI } from '../src/renderer/controller-mani.js';
+import { righeSweep, ereditaRighe, impostaFocus, MANOPOLE_MANI } from '../src/renderer/controller-mani.js';
 import { limitaRigaMani } from '../src/renderer/coda.js';
 
 const giro = (n, passi) => [0xb0, 15 + n, passi > 0 ? passi : 0x40 | -passi];
@@ -324,4 +324,18 @@ test('dimenticaMani: quando il CH perde le righe, manopole e anelli tornano al n
   c.riceve(giro(1, -8));
   c.dimenticaMani(null);
   assert.equal(c.maniX.size, 0);
+});
+
+test('impostaFocus: cambia il CH in mano una volta sola e avvisa; se è già lui non fa niente', () => {
+  let cambi = 0;
+  const c = { focusCH: 0, toccata: { n: 1 }, ultime: new Map([[1, 2]]), cambiato: () => cambi++ };
+  assert.equal(impostaFocus(c, 0), false);
+  assert.equal(cambi, 0);
+  assert.equal(impostaFocus(c, 3), true);
+  assert.equal(c.focusCH, 3);
+  assert.equal(c.toccata, null);
+  assert.equal(c.ultime.size, 0);
+  assert.equal(cambi, 1);
+  assert.equal(impostaFocus(c, 3), false);
+  assert.equal(cambi, 1);
 });

@@ -39,7 +39,7 @@ import { chiediNome, conferma, dialogoAperto } from './dialogo.js';
 import * as B from './brano.js';
 import { conPoi } from './drop.js';
 import { guadagnoProva, provaDaEffettoCh } from './mixer.js';
-import { ereditaRighe } from './controller-mani.js';
+import { ereditaRighe, impostaFocus, maniAttiva } from './controller-mani.js';
 import { ENTRA_TRA_BASE, StatoCanali, guardiaTrack, senzaCanale, canaliPredefiniti, chDelTipo, chDelLivello as chDelLivelloPuro, chDellaBeat, gainFader, indiceFree, idScena, leggiCanali, ordineCue } from './canali.js';
 import { Griglia } from './griglia.js';
 import { Nano } from './nano.js';
@@ -1365,13 +1365,22 @@ function aggiornaCanali() {
   impostaBranoCanali();
   statoCanali.sincronizza(livelliLive.map((l) => ({ ...l, ch: chDelLivello(l) })), cicloAdesso());
   const vista = statoCanali.vista();
-  griglia.aggiorna(vista, mappa ? cicloAdesso() : null, doveEntra());
+  griglia.aggiorna(vista, mappa ? cicloAdesso() : null, doveEntra(), canaleInMano());
   nano.mostra(vista, { cycle: entraTra !== ENTRA_TRA_BASE, rec: !!synth.rec, stop: paracaduteAperto });
   cue.mostraVolumiCh(vista);
   cue.segnaNext(new Set(vista.filter((v) => v.armato && v.next).map((v) => v.next.id)), new Set(vista.filter((v) => v.suona).map((v) => v.suona.id)));
 }
 // Una scelta fatta con la griglia o con la manopola: aggiorno e porto il CUE sulla clip scelta (se non sto scrivendo).
+// Il CH «in mano» (FOCUS): uno solo per X-Touch, nano e schermo. Solo con l'X-Touch MANI attivo e non in pagina B (lì le manopole vanno su tutto).
+function canaleInMano() {
+  return maniAttiva(controllerMidi) && controllerMidi.pagina !== 'B' ? controllerMidi.focusCH : null;
+}
+function mettiInMano(ch) {
+  if (canaleInMano() === null || !impostaFocus(controllerMidi, ch)) return;
+  aggiornaCanali();
+}
 function scegliCanale(ch, fa) {
+  mettiInMano(ch); // lavoro su questo canale: va anche in FOCUS
   impostaBranoCanali();
   const prima = statoCanali.next(ch)?.id;
   const dopo = fa()?.id;
@@ -2538,7 +2547,7 @@ const controllerMidi = new Controller({
   maniAttiva: () => nanoVisto && vista !== 'synth',
   maniLivelli: (ch) => pila.attivi().filter((l) => chDelLivello(l) === ch),
   maniNome: (ch) => `CH${ch + 1} ${canaliConfig[ch]?.nome ?? ''}`.trim(),
-  maniFocus: (ch) => mostraGrande(`FOCUS · CH${ch + 1} ${canaliConfig[ch]?.nome ?? ''}`.trim()),
+  maniFocus: (ch) => (aggiornaCanali(), mostraGrande(`FOCUS · CH${ch + 1} ${canaliConfig[ch]?.nome ?? ''}`.trim())),
   maniRiga: (ch, chiave, riga) => maniRiga(ch, chiave, riga),
   maniGlobale: (chiave, riga) => globaleDelController(chiave, riga),
   master: (volume) => {
@@ -2596,6 +2605,7 @@ const controllerMidi = new Controller({
 });
 const paginaController = new PaginaController(controllerMidi);
 griglia = new Griglia($('canali-griglia'), {
+  inMano: (ch) => mettiInMano(ch),
   scegli: (ch, k) => scegliCanale(ch, () => statoCanali.scegliAlt(ch, k)),
   premiR: (ch) => eseguiCanali(statoCanali.premiR(ch)),
   tieniR: (ch) => eseguiCanali(statoCanali.tieniR(ch)),

@@ -149,6 +149,16 @@ export function resetMani(c, n) {
   dice(c, n, `${etichetta(c)} · ${param === 'sweep' ? 'SWEEP' : PARAMETRI[param]?.nome ?? param.toUpperCase()} RESET`);
 }
 
+// Il CH «in mano» cambia (da X-Touch, nano o schermo): le manopole del X-Touch lavorano su di lui. Ritorna false se era già lui.
+export function impostaFocus(c, ch) {
+  if (c.focusCH === ch) return false;
+  c.focusCH = ch;
+  c.toccata = null;
+  c.ultime.clear();
+  c.cambiato();
+  return true;
+}
+
 // Tasto in alto n (1–8) = FOCUS sul CH n.
 export function focusMani(c, n) {
   c.focusCH = n - 1;

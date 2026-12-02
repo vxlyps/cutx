@@ -3158,6 +3158,24 @@ async function provaColpi({ finestre, scrivi }) {
   await aspetta(1.5);
   controlla('MEZZO lasciato dopo il cambio di scena: il beat nuovo torna a tempo', !((await attivi()).find((l) => l.nome === 'beat')?.coda ?? []).includes('.slow(2)'), JSON.stringify((await attivi()).find((l) => l.nome === 'beat')?.coda));
 
+  // FOCUS: un solo canale «in mano», lo scelgono X-Touch, nano e schermo; l'ultimo che tocchi vince e tutti lo mostrano
+  await js('cutxProva.fermaTutto(); cutxProva.nanoVistoForza()');
+  await js(`cutxProva.controllerMidi.modo = 'MC'; cutxProva.controllerMidi.pagina = 'A'; cutxProva.controllerMidi.cambiato()`);
+  const inMano = () => js(`[...document.querySelectorAll('#canali-griglia .ch-riga')].map((r, i) => (r.classList.contains('in-mano') ? i : -1)).filter((i) => i >= 0).join()`);
+  await midi(0x90, await js(`cutxProva.controllerMidi.tab.tasti[4]`), 127); // X-Touch: tasto in alto 5
+  await midi(0x90, await js(`cutxProva.controllerMidi.tab.tasti[4]`), 0);
+  await aspetta(0.5);
+  controlla('FOCUS dall\'X-Touch: CH5 è in mano, e lo schermo lo mostra', (await js('cutxProva.controllerMidi.focusCH')) === 4 && (await inMano()) === '4', await inMano());
+  await js(`cutxProva.nano().riceve([0xb0, 18, 0])`); // nano: manopola del canale 3
+  await aspetta(0.5);
+  controlla('FOCUS dal nano (manopola del CH3): CH3 è in mano su tutti', (await js('cutxProva.controllerMidi.focusCH')) === 2 && (await inMano()) === '2', await inMano());
+  await js(`document.querySelectorAll('#canali-griglia .ch-testa')[5].click()`);
+  await aspetta(0.5);
+  controlla('FOCUS dallo schermo (clic sul nome del CH6): CH6 è in mano', (await js('cutxProva.controllerMidi.focusCH')) === 5 && (await inMano()) === '5', await inMano());
+  await js(`cutxProva.controllerMidi.pagina = 'B'; cutxProva.controllerMidi.cambiato()`);
+  await aspetta(0.5);
+  controlla('in pagina B (manopole su tutto) nessun canale è in mano', (await inMano()) === '', await inMano());
+
   await js('cutxProva.fermaTutto()');
   return ok;
 }

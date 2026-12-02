@@ -30,6 +30,8 @@ Volume basso (20%). La pagina da stampare con le mappe dei controller è `docs/C
 ## Prova automatica
 `npm run prova:parte -- serata`: A (170), B (174), C (140) con eventi finti di nano e X-Touch, da capo a fondo.
 
+**FOCUS, il canale in mano (tappa 2b).** Un solo canale è «in mano» alla volta, e X-Touch, nano e schermo lo mostrano insieme. Lo scegli da dove vuoi, l'ultimo gesto vince: tasto in alto 1–8 dell'X-Touch, manopola del canale sul nano (o un clic sui NEXT a schermo), clic sul nome del canale nella griglia. A schermo la riga ha il contorno bianco e l'etichetta FOCUS (il verde resta solo per ciò che suona). Le manopole 1–7 dell'X-Touch lavorano su di lui. I fader del nano restano fissi: il fader 3 è sempre il volume di CH3. Il nano non ha una luce libera, quindi il FOCUS lì non si accende. In pagina B (manopole su tutto) nessun canale è in mano.
+
 ## Drop e tasti (tappa 2a)
 
 **Drop.** Nel brano: `// @scena salita · poi drop 4` vuol dire «mandata la salita, dopo 4 battute entra la scena drop». Il drop si vede in NEXT del canale 1. **R** (il tasto dice ORA) lo anticipa alla battuta dopo. **STOP** breve lo trattiene: resta armato in NEXT e lo lanci con R. Mandare un'altra scena, o far uscire il canale 1, lo annulla. Senza la riga `poi` niente parte da solo.

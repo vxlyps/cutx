@@ -3849,3 +3849,8 @@ input[type='checkbox'] {
 .card.in-live { box-shadow: inset 3px 0 0 var(--marcio); }
 .ch-in-cuffia { color: var(--testo); }
 .ch-tasti .ch-go { min-width: 66px; }
+
+/* FOCUS: il canale «in mano» (X-Touch, nano e schermo lo mostrano insieme). Bianco, mai verde: il verde è solo ciò che suona. */
+.ch-testa { cursor: pointer; }
+.ch-riga.in-mano { outline: 2px solid var(--testo); outline-offset: -2px; }
+.ch-focus { background: var(--testo); color: var(--fondo); padding: 0 4px; align-self: flex-start; letter-spacing: .1em; }
