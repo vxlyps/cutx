@@ -2677,13 +2677,20 @@ const nano = new Nano({
 if (!inTest) nano.avvia();
 setInterval(aggiornaCanali, 250);
 setInterval(() => nano.luci(), 100); // il lampeggio delle luci del nano (veloce = 200 ms) // i conti alla rovescia e quello che il motore ha cambiato da solo
-for (const b of document.querySelectorAll('#vista-live [data-vista]')) {
-  b.onclick = () => {
-    for (const x of document.querySelectorAll('#vista-live [data-vista]')) x.classList.toggle('on', x === b);
-    $('canali-griglia').hidden = b.dataset.vista !== 'canali';
-    $('livelli').hidden = b.dataset.vista !== 'pila';
-  };
+// Canali e pila si vedono sempre insieme (codice sopra, mixer sotto): i vecchi tasti «canali / pila» restano nascosti solo per le prove.
+for (const b of document.querySelectorAll('#vista-live [data-vista]')) b.onclick = () => {};
+// La postazione ha due modi: «suono» (pannello chiuso a linguetta, mixer grande) e «compongo» (pannello aperto, mixer a striscia).
+const postazione = document.querySelector('.postazione');
+function impostaModo(compongo, salva = true) {
+  postazione.classList.toggle('compongo', compongo);
+  postazione.classList.toggle('mixer-stretto', compongo);
+  $('browser-linguetta').textContent = compongo ? '‹' : '›';
+  if (salva) localStorage.setItem('cutx.modo', compongo ? 'compongo' : 'suono');
 }
+impostaModo(localStorage.getItem('cutx.modo') !== 'suono', false);
+$('browser-linguetta').onclick = () => impostaModo(!postazione.classList.contains('compongo'));
+for (const b of document.querySelectorAll('.schede [data-scheda]')) b.addEventListener('click', () => !postazione.classList.contains('compongo') && impostaModo(true));
+$('mixer-tasto').onclick = () => postazione.classList.toggle('mixer-stretto');
 paginaCanali = new PaginaCanali({ config: () => canaliConfig, errori: () => canaliErrori, vivo: liveAcceso, salva: salvaCanali, ripristina: ripristinaCanali });
 caricaCanali();
 const specchio = new Specchio($('specchio'));

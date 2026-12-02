@@ -260,7 +260,7 @@ function creaControllo() {
     webPreferences,
     show: !SENZA_FUOCO,
   });
-  if (SENZA_FUOCO) finestra.once('ready-to-show', () => mostraSenzaDisturbare(finestra));
+  // (in prova la finestra di controllo resta nascosta: viva per l'editor e la tastiera, ma mai davanti a ciò che guardo)
   finestre.controllo = finestra;
   if (DEV) finestra.on('page-title-updated', (e) => e.preventDefault()); // il titolo della pagina non cancella DEV
   seguiCaricamento('controllo', finestra);
@@ -413,7 +413,7 @@ function creaUscita() {
     webPreferences,
   });
   // Si apre senza prendere il fuoco: le mani restano sulla postazione.
-  finestra.once('ready-to-show', () => mostraSenzaDisturbare(finestra));
+  if (!SENZA_FUOCO) finestra.once('ready-to-show', () => finestra.showInactive()); // in prova resta nascosta
   finestre.uscita = finestra;
   finestra.on('page-title-updated', (e) => e.preventDefault()); // il titolo lo decidono i testi per il pubblico
   pronte.uscita = false;

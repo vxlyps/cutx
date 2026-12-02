@@ -64,6 +64,7 @@
     <main class="postazione">
       <aside class="browser">
         <nav class="schede" aria-label="Pannello">
+          <button id="browser-linguetta" class="key" aria-label="Apri o chiudi il pannello" title="pannello: apri / chiudi (compongo ↔ suono)">‹</button>
           <button class="key on" data-scheda="suoni" data-aiuto="scheda-suoni">suoni</button>
           <button class="key" data-scheda="set" data-aiuto="scheda-set">set</button>
           <button class="key" data-scheda="libreria" data-aiuto="scheda-libreria">libreria</button>
@@ -151,17 +152,18 @@
           <span class="lbl">casse + proiettore</span>
           <div class="spazio"></div>
           <span id="nano-stato" class="lbl" hidden>nano</span>
+          <button id="mixer-tasto" class="key piccolo" title="mixer: grande / a striscia">▾ mixer</button>
           <div class="segmenti" id="vista-live">
             <button class="key on" data-vista="canali">canali</button>
             <button class="key" data-vista="pila">pila</button>
           </div>
         </div>
         <div class="corpo">
-          <div id="canali-griglia" class="canali-griglia"></div>
-          <div id="livelli" class="livelli" hidden></div>
+          <div id="livelli" class="livelli"></div>
           <pre id="globali" class="globali" data-aiuto="globali" hidden></pre>
           <article id="jam" class="card jam"></article>
         </div>
+        <div id="canali-griglia" class="canali-griglia"></div>
         <div class="piede">
           <span id="piede-frase" class="lbl">frase –</span>
           <div id="quarti" class="quarti" aria-label="Quarto">

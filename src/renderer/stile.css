@@ -3854,3 +3854,39 @@ input[type='checkbox'] {
 .ch-testa { cursor: pointer; }
 .ch-riga.in-mano { outline: 2px solid var(--testo); outline-offset: -2px; }
 .ch-focus { background: var(--testo); color: var(--fondo); padding: 0 4px; align-self: flex-start; letter-spacing: .1em; }
+
+/* --- La postazione nuova (V7): pannello a linguetta, codice sopra e mixer sotto --- */
+.postazione .cue { flex: 11 1 0; }
+#colonna-live { flex: 14 1 0; }
+.postazione:not(.compongo) .browser { width: 56px; }
+.postazione:not(.compongo) .browser > :not(.schede) { display: none; }
+.postazione:not(.compongo) .schede { flex-direction: column; padding: 10px 8px; gap: 8px; }
+.postazione:not(.compongo) .schede .key { flex: none; writing-mode: vertical-rl; transform: rotate(180deg); padding: 12px 6px; }
+.postazione:not(.compongo) #browser-linguetta { writing-mode: horizontal-tb; transform: none; padding: 6px; }
+#browser-linguetta { flex: 0 0 auto; }
+#colonna-live .segmenti { display: none; }
+
+.canali-griglia { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; padding: 10px 12px; border-top: 1px solid var(--linea); height: clamp(260px, 44vh, 440px); flex-shrink: 0; overflow: hidden; }
+.ch-riga { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 20px 8px 8px; border: 2px solid var(--linea); border-radius: 8px; min-width: 0; min-height: 0; overflow: hidden; align-items: stretch; }
+.ch-riga.suona { background: #0a0e05; border-color: var(--marcio); }
+.ch-riga.vecchia { border-style: dashed; }
+.ch-riga.in-mano { outline: none; border-color: var(--testo); }
+.ch-nome { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-mezzo { flex: 1; min-height: 0; overflow: auto; }
+.ch-tasti { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: auto; }
+.ch-tasti .ch-go { grid-column: 1 / -1; min-width: 0; padding: 8px 4px; }
+.ch-fader-box { position: absolute; right: 5px; top: 8px; bottom: 8px; width: 8px; display: block; }
+.ch-fader { writing-mode: vertical-lr; direction: rtl; width: 8px; height: 100%; cursor: ns-resize; }
+.ch-fader::-webkit-slider-runnable-track { width: 8px; height: 100%; border-radius: 3px; background: linear-gradient(to top, var(--riempi, var(--spento)) var(--p, 100%), var(--bordo) var(--p, 100%)); }
+.ch-fader::-webkit-slider-thumb { width: 14px; height: 3px; margin: 0 0 0 -3px; }
+.ch-tacca { left: -3px; right: -3px; top: auto; width: auto; height: 2px; }
+
+/* mixer a striscia (modo «compongo»): nome, cosa suona e la barra del volume */
+.mixer-stretto .canali-griglia { height: auto; padding: 8px 12px; }
+.mixer-stretto .ch-riga { min-height: 54px; }
+.mixer-stretto .ch-alt, .mixer-stretto .ch-tasti, .mixer-stretto .ch-n, .mixer-stretto .ch-stato, .mixer-stretto .ch-mezzo .ch-conto { display: none; }
+.postazione:not(.compongo) .schede .key { height: auto; min-height: 0; line-height: 1.1; padding: 12px 7px; }
+.ch-tasti { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ch-tasti .key { min-width: 0; padding: 4px 2px; }
+.ch-nome { font-size: 13px; }
+.ch-vuoto { display: none; }

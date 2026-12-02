@@ -324,6 +324,12 @@ export async function foto({ finestre, file: fotoFile }) {
   await aspetta(1.5);
   const img = await finestre.controllo.webContents.capturePage();
   await writeFile(fotoFile, img.toPNG());
+  // il modo «suono»: pannello chiuso a linguetta e mixer grande
+  await chiedi(finestre.controllo, `document.getElementById('browser-linguetta').click()`);
+  await aspetta(0.5);
+  await writeFile(fotoFile.replace(/\.png$/, '-suono.png'), (await finestre.controllo.webContents.capturePage()).toPNG());
+  await chiedi(finestre.controllo, `document.getElementById('browser-linguetta').click()`);
+  await aspetta(0.3);
   console.log(`[foto] ${fotoFile}`);
   // Il browser: la guida con una funzione aperta
   await chiedi(finestre.controllo, `cutxProva.browser.helpAperti.add('lpf()'); cutxProva.browser.vai('help')`);

@@ -48,7 +48,7 @@ export class Griglia {
       r.fader.classList.toggle('non-letto', !v.fader.letto);
       r.fader.classList.toggle('sganciato', sganciato);
       r.tacca.hidden = !sganciato;
-      r.tacca.style.left = `${v.fader.vero * 100}%`;
+      r.tacca.style.bottom = `${v.fader.vero * 100}%`; // il fader è verticale: la tacca sale dal basso
       r.fader.title = sganciato ? 'fader non agganciato: portalo sulla tacca' : '';
       r.conto.textContent = v.attesa ? `${v.attesa.tipo === 'go' ? 'entra' : 'esce'}${resta !== null ? ` tra ${resta}` : '…'}` : v.armato && this.dove !== null ? `→ ${this.dove}` : '';
     });
@@ -65,7 +65,7 @@ export class Griglia {
         const testa = crea('div', 'ch-testa');
         const tagFocus = crea('span', 'lbl ch-focus', 'FOCUS');
         tagFocus.hidden = true;
-        testa.append(crea('span', 'ch-nome', `CH${v.indice + 1} ${v.nome}`), crea('span', 'lbl ch-n', v.tipi.join(' · ')), tagFocus);
+        testa.append(crea('span', 'ch-nome', `${v.indice + 1} ${v.nome}`), crea('span', 'lbl ch-n', v.tipi.join(' · ')), tagFocus);
         testa.title = 'clic: il canale va in FOCUS (le manopole dell\'X-Touch lavorano su di lui)';
         testa.onclick = () => this.azioni.inMano?.(v.indice);
         const ora = crea('div', 'ch-ora');
