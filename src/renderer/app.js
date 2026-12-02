@@ -150,10 +150,10 @@ const hack = creaHackApp({
 });
 // Le zampette: dopo che il suono è sparito, il camminare delle cimici. Un livello di rumore a volume basso (granelli brevi, sparsi, un po' a destra
 // e un po' a sinistra), solo nel silenzio del finale. È un livello come gli altri (limiter compreso): si ferma con tutto il resto.
-const ZAMPETTE = 'stack(s("white*8").hpf(4500).lpf(9500).attack(.001).decay(.012).sustain(0).gain(.2).degradeBy(.45).pan(rand),s("white*16").hpf(7000).attack(.001).decay(.006).sustain(0).gain(.1).degradeBy(.6).pan(rand),s("crackle*4").hpf(3000).gain(.12).degradeBy(.5))';
+const ZAMPETTE = 'stack(s("white*8").hpf(4500).lpf(9500).attack(.001).decay(.012).sustain(0).gain(.45).degradeBy(.45).pan(rand),s("white*16").hpf(7000).attack(.001).decay(.006).sustain(0).gain(.22).degradeBy(.6).pan(rand),s("crackle*4").hpf(3000).gain(.3).degradeBy(.5))';
 function zampette(acceso) {
   if (inTest) return;
-  if (acceso) live.manda({ tipo: 'entra', ch: chDelTipo(canaliConfig, ''), nome: 'zampette', codice: ZAMPETTE, provenienza: 'hack', cicli: 1, volume: 0.6 });
+  if (acceso) live.manda({ tipo: 'entra', ch: chDelTipo(canaliConfig, ''), nome: 'zampette', codice: ZAMPETTE, provenienza: 'hack', cicli: 1, volume: 0.9 });
   else {
     const l = livelliLive.find((x) => x.nome === 'zampette' && x.a === null);
     if (l) live.manda({ tipo: 'togli', livello: l.id, dissolvenza: { cicli: 1, tipo: 'volume' } });

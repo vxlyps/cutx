@@ -71,7 +71,7 @@ export function creaMangia({ radici, frazioneDi, caso = Math.random }) {
             p.prossimo = ora + (stato === 1 ? 50 : 140);
           }
           g.font = p.font;
-          g.fillStyle = p.seme % 3 === 0 ? '#ff5b1f' : '#9fc23a';
+          g.fillStyle = p.seme % 3 === 0 ? '#d6ecae' : '#9fc23a'; // mai rosso: solo verde e chiaro
           g.globalAlpha = stato === 1 ? 1 : 0.55;
           g.fillText(p.glitch, p.x, p.y + p.h / 2 + 0.5);
           g.globalAlpha = 1;

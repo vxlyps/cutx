@@ -23,7 +23,7 @@ export const OPZIONI = {
   durataMax: 8,
   folle: true, // impazzisce sul drop
   battuteFolle: 4,
-  lampi: true, // lampi rosso/verde
+  lampi: false, // lampi rosso/verde (spenti: la cimice è verde, mai rossa)
   corrompe: true, // le parole sotto la testa si corrompono (solo disegno)
   trema: true, // lo schermo trema un poco (solo il disegno)
   sensibilitaDrop: 0.5, // quanto deve essere forte il ritorno della cassa (0 poco … 1 molto)

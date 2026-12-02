@@ -116,9 +116,11 @@ export function creaCorpo(m, x, y, h, appoggia, now = performance.now()) {
 }
 
 export function scegliBersaglio(m, b) {
-  const pool = suonano(m).filter((t) => t.cx > 40 && t.cx < m.W - 40 && t.cy > 30 && t.cy < m.H - 30);
-  const tutte = m.parole.filter((t) => t.vis && !t.salta && t.cx > 40 && t.cx < m.W - 40);
-  const t = m.pick(pool.length && m.rnd(0, 1) < 0.6 ? pool : tutte);
+  const pool = suonano(m).filter((t) => t.cx > 40 && t.cx < m.W - 40 && t.cy > 56 * m.g.k && t.cy < m.H - 56 * m.g.k);
+  // mai parole troppo vicine al bordo (in alto il codice comincia lì): la cimice resta tutta visibile, non mezza fuori dallo schermo
+  const fascia = 56 * m.g.k;
+  const tutte = m.parole.filter((t) => t.vis && !t.salta && t.cx > 40 && t.cx < m.W - 40 && t.cy > fascia && t.cy < m.H - fascia);
+  const t = m.pick(pool.length && m.rnd(0, 1) < 0.6 ? pool : tutte.length ? tutte : m.parole.filter((p) => p.vis && !p.salta));
   const off = m.rnd(12, 36) * m.g.k;
   const a = m.rnd(0, Math.PI * 2);
   b.target = t ? { x: t.cx + Math.cos(a) * off, y: t.cy + Math.sin(a) * off } : { x: m.W / 2, y: m.H / 2 };
