@@ -340,7 +340,8 @@ export class StatoCanali {
   premiS(i, fonte = 'nano') {
     const chiave = `${fonte}${i}`;
     if (this.cuffiaCh?.chiave === chiave) return []; // già tenuto (un rimbalzo del tasto)
-    const alt = this.nextDelBrano(i);
+    // senza una scelta con la manopola si ascolta la prima clip di quel canale nel CUE (ascoltare non arma niente)
+    const alt = this.nextDelBrano(i) ?? (this.next(i) ? null : this.alternative(i)[0]); // OUT scelto a mano: niente da ascoltare
     if (!alt) return [{ tipo: 'avviso', ch: i, testo: `niente da ascoltare per CH${i + 1} ${this.config[i].nome}` }];
     this.sTenuti = [...this.sTenuti.filter((k) => k !== chiave), chiave];
     this.cuffiaCh = { ch: i, id: alt.id, chiave };

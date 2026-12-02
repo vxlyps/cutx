@@ -424,7 +424,12 @@ test('R esegue NEXT: GO se è una clip che non suona, OUT se è OUT, ANNULLA se 
 test('S tenuto: cuffia sul NEXT finché lo tieni, rilasciato smette; la manopola la segue; un altro CH la sostituisce', () => {
   const s = new StatoCanali();
   s.impostaBrano(brano1);
-  assert.equal(s.premiS(2)[0].tipo, 'avviso', 'niente in NEXT: niente da ascoltare');
+  const senzaScelta = s.premiS(2);
+  assert.deepEqual([senzaScelta[0].tipo, senzaScelta[0].alt.nome], ['cuffia', 'sub'], 'senza manopola si ascolta la prima clip del canale');
+  assert.equal(s.next(2), null, 'ascoltare non arma niente');
+  s.rilasciaS(2);
+  assert.equal(s.premiS(4)[0].tipo, 'avviso', 'un canale senza clip nel CUE: niente da ascoltare');
+  s.rilasciaS(4);
   s.scegliAlt(2, 1);
   const e = s.premiS(2);
   assert.deepEqual([e[0].tipo, e[0].alt.nome], ['cuffia', 'sub']);
