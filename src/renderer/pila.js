@@ -74,7 +74,7 @@ export class Pila {
 
   creaJam(contenitore) {
     const testa = el('div', 'card-testa');
-    testa.append(el('span', 'nome nome-jam', 'NEW'), el('span', 'lbl', 'CH8 · scrivi da zero · R8 o ⌘↵ entra al prossimo ciclo'));
+    testa.append(el('span', 'nome nome-jam', 'NEW'), el('span', 'lbl', 'CH8'));
     const corpo = el('div', 'editor editor-carta');
     const errore = el('p', 'errore');
     contenitore.append(testa, corpo, errore);

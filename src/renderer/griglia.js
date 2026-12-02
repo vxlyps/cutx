@@ -21,11 +21,12 @@ export class Griglia {
 
   // vista = StatoCanali.vista(); ciclo = il ciclo di adesso (per il conto alla rovescia)
   // `dove`: il numero della frase su cui entrerebbe adesso un lancio (lo dice chi conosce il tempo del live), o null.
-  aggiorna(vista, ciclo, dove = null, focus = null) {
+  aggiorna(vista, ciclo, dove = null, focus = null, effetti = []) {
+    this.effetti = effetti;
     this.ciclo = ciclo;
     this.dove = dove;
     this.focus = focus;
-    const firma = JSON.stringify(vista.map((v) => [v.nome, v.tipi, v.alternative.map((a) => a.id), v.suona?.id, v.next?.id, v.attesa?.tipo, v.attesa?.alt?.id, v.azioneR, v.inCuffia, v.mute, v.vecchia, v.avvisi, v.luci]));
+    const firma = JSON.stringify(vista.map((v) => [v.nome, v.tipi, v.alternative.map((a) => a.id), v.suona?.id, v.next?.id, v.attesa?.tipo, v.attesa?.alt?.id, v.azioneR, v.inCuffia, v.mute, v.vecchia, v.avvisi, v.luci, effetti[v.indice] ?? []]));
     const trascino = this.el.contains(document.activeElement) && document.activeElement.type === 'range';
     if (firma !== this.firma && !trascino) {
       this.firma = firma; // se sto muovendo un fader il ridisegno aspetta: non gli tolgo il fader di mano
@@ -59,6 +60,7 @@ export class Griglia {
     const sposta = this.el.scrollTop;
     this.el.replaceChildren(
       ...vista.map((v) => {
+        let mezzoEff;
         const riga = crea('div', 'ch-riga');
         riga.classList.toggle('suona', !!v.suona);
         riga.classList.toggle('vecchia', v.vecchia);
@@ -89,6 +91,9 @@ export class Griglia {
           alt.append(b);
         });
         if (!v.alternative.length) alt.append(crea('span', 'lbl ch-vuoto', 'niente nel brano'));
+        const eff = crea('pre', 'ch-effetti', (this.effetti?.[v.indice] ?? []).join('\n'));
+        eff.hidden = !eff.textContent;
+        mezzoEff = eff;
         const tasti = crea('div', 'ch-tasti');
         // R: un tasto solo, la parola dice cosa fa adesso (GO / OUT / ANNULLA); tenuto 1 s esce subito
         const go = crea('button', `key ch-go ${NOMI_LUCE[v.luci.r]}`, v.azioneR || '—');
@@ -134,7 +139,7 @@ export class Griglia {
         const cassetta = crea('div', 'ch-fader-box');
         cassetta.append(fader, tacca);
         const mezzo = crea('div', 'ch-mezzo');
-        mezzo.append(ora, alt);
+        mezzo.append(ora, alt, mezzoEff);
         riga.append(testa, mezzo, cassetta, tasti);
         this.righe[v.indice] = { conto, fader, tacca, riga, tagFocus };
         return riga;

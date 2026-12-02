@@ -23,7 +23,7 @@ import { misuraLimiter, misuraMicroEntrata } from './limiter.js';
 import { Browser, esempiHelp } from './browser.js';
 import { Aiuto } from './aiuto.js';
 import { Impostazioni } from './impostazioni.js';
-import { leggiVoce, limitaRigaMani, separa as separaCoda, soloCoda, unisci as unisciCoda } from './coda.js';
+import { leggiVoce, limitaRigaMani, righeVisibili, separa as separaCoda, soloCoda, unisci as unisciCoda } from './coda.js';
 import { Importa } from './importa.js';
 import { Controller } from './controller.js';
 import { PaginaController } from './impostazioni-controller.js';
@@ -1365,7 +1365,9 @@ function aggiornaCanali() {
   impostaBranoCanali();
   statoCanali.sincronizza(livelliLive.map((l) => ({ ...l, ch: chDelLivello(l) })), cicloAdesso());
   const vista = statoCanali.vista();
-  griglia.aggiorna(vista, mappa ? cicloAdesso() : null, doveEntra(), canaleInMano());
+  // gli effetti di ogni canale, scritti come codice (la coda dei livelli che suonano lì, più il volume se non è al massimo)
+  const effetti = vista.map((v) => livelliLive.filter((l) => l.a === null && chDelLivello(l) === v.indice).flatMap((l) => righeVisibili(l.coda, l.volume)));
+  griglia.aggiorna(vista, mappa ? cicloAdesso() : null, doveEntra(), canaleInMano(), effetti);
   nano.mostra(vista, { cycle: entraTra !== ENTRA_TRA_BASE, rec: !!synth.rec, stop: paracaduteAperto });
   cue.mostraVolumiCh(vista);
   cue.segnaNext(new Set(vista.filter((v) => v.armato && v.next).map((v) => v.next.id)), new Set(vista.filter((v) => v.suona).map((v) => v.suona.id)));

@@ -3890,3 +3890,6 @@ input[type='checkbox'] {
 .ch-tasti .key { min-width: 0; padding: 4px 2px; }
 .ch-nome { font-size: 13px; }
 .ch-vuoto { display: none; }
+.ch-effetti { margin: 4px 0 0; font-size: 10px; line-height: 1.3; color: var(--testo); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ch-effetti[hidden] { display: none; }
+.mixer-stretto .ch-effetti { display: none; }

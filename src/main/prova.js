@@ -485,7 +485,7 @@ async function provaBrani({ finestre, scrivi }) {
   await aspetta(0.8);
   controlla('riaperto è identico, byte per byte', (await js('cutxProva.cue.testoBrano()')) === salvato);
   const mappa = await js(`[...document.querySelectorAll('#mappa .blocco-mappa')].map((b) => b.textContent)`);
-  controlla('la mappa si ricostruisce da sola', JSON.stringify(mappa) === JSON.stringify(['1 drum', '2 melodia']), JSON.stringify(mappa));
+  controlla('la mappa si ricostruisce da sola', JSON.stringify(mappa) === JSON.stringify(['drum', 'melodia']), JSON.stringify(mappa));
 
   // una modifica sulla card e ⌘S: cambia solo quello
   await js(`(() => { const c = cutxProva.cue.carte.find((c) => c.i === 1); c.editor.codice = c.editor.codice + '\\n// aggiunta'; c.editor.focus(); })()`);
@@ -517,7 +517,7 @@ async function provaBrani({ finestre, scrivi }) {
   await aspetta(0.8);
   controlla('un brano scritto a mano si riapre identico', (await js('cutxProva.cue.testoBrano()')) === NOTTE);
   const mappaMano = await js(`[...document.querySelectorAll('#mappa .blocco-mappa')].map((b) => b.textContent)`);
-  controlla('sezioni, ordine e nomi del brano a mano', JSON.stringify(mappaMano) === JSON.stringify(['1 intro', '2 melodia', '3 drop']), JSON.stringify(mappaMano));
+  controlla('sezioni, ordine e nomi del brano a mano', JSON.stringify(mappaMano) === JSON.stringify(['intro', 'melodia', 'drop']), JSON.stringify(mappaMano));
   controlla('se mancano dei suoni lo dice subito', (await js(`document.getElementById('cue-avviso').textContent`))?.includes('jungle_break'));
   await js('cutxProva.cue.carte.find((c) => c.i === 0).editor.focus()');
   await premi('S', 'meta');

@@ -677,7 +677,7 @@ export class Cue {
       ...m.sezioni.map((s, i) => {
         const b = el('button', `blocco-mappa ${stati[i] ?? ''}`);
         b.style.flex = String(Math.min(Math.max(s.corpo.filter((r) => r.trim()).length, 1), 8));
-        b.textContent = `${i + 1} ${s.nome}${stati[i] === 'cuffia' ? ' ◖◗' : ''}`;
+        b.textContent = `${s.nome}${stati[i] === 'cuffia' ? ' ◖◗' : ''}`;
         b.dataset.aiuto = 'mappa-sezione';
         b.draggable = true;
         b.ondragstart = (e) => e.dataTransfer.setData('text/x-sezione', String(i));
@@ -747,7 +747,7 @@ export class Cue {
     const preambolo = i < 0;
     const art = el('article', `card sezione${preambolo ? ' preambolo' : ''}`);
     const testa = el('div', 'card-testa');
-    const nome = el('button', 'nome nome-sezione', preambolo ? 'preambolo' : `${i + 1} ${m.sezioni[i].nome}`);
+    const nome = el('button', 'nome nome-sezione', preambolo ? 'preambolo' : m.sezioni[i].nome);
     const stato = el('span', 'lbl', preambolo ? 'suona con ogni clip' : 'pronta');
     testa.append(nome, stato, el('div', 'spazio'));
     const corpo = el('div', 'editor editor-carta');
