@@ -11,7 +11,7 @@ export const PREDEFINITI = {
   titolo: { acceso: true, testo: 'CUTX · uscita' }, // la barra del titolo, se la finestra non è a tutto schermo
   etichette: { acceso: true, nomi: { scratch: 'scratch', jam: 'jam' } }, // nome vuoto = quell'etichetta non si vede; «paracadute» mai
   muto: { acceso: true, testo: '· muto' },
-  conto: { acceso: true, testo: 'tra {n} {cicli}' },
+  conto: { acceso: false, testo: 'tra {n} {cicli}' }, // spento: il pubblico non deve sapere quando entra, vede solo il codice
   scrittura: { acceso: true, testo: 'in scrittura' },
   coda: { acceso: true },
   globale: { acceso: true }, // le righe globali (fader, colpi «su tutto»): all(x => x.lpf(1920))

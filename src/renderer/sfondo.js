@@ -95,11 +95,12 @@ export class Sfondo {
         // un livello non suona prima di entrare né dopo essere uscito
         if ((l.da !== null && e.da < l.da) || (l.a !== null && e.da >= l.a)) continue;
         const suona = e.da <= ciclo && ciclo < e.a;
-        c.fillStyle = `rgba(${MARCIO}, ${suona ? 0.5 : 0.17})`;
+        // note grosse e squadrate (niente angoli tondi): piene verdi quando suonano, più scure prima e dopo
+        c.fillStyle = suona ? `rgba(${MARCIO}, 0.8)` : `rgba(${MARCIO}, 0.34)`;
         const x0 = x(e.da);
-        const larghezza = Math.max(3, x(e.a) - x0 - 1);
-        if (e.nota !== undefined) c.fillRect(x0, alto(e.nota), larghezza, Math.max(3, h * 0.022));
-        else c.fillRect(x0, corsia(e.corsia), Math.min(larghezza, w * 0.02), Math.max(2, h * 0.025));
+        const larghezza = Math.max(6, x(e.a) - x0 - 3);
+        if (e.nota !== undefined) c.fillRect(x0, alto(e.nota), larghezza, Math.max(8, h * 0.05));
+        else c.fillRect(x0, corsia(e.corsia), Math.min(larghezza, w * 0.03), Math.max(5, h * 0.04));
       }
     }
     c.fillStyle = `rgba(${MARCIO}, 0.28)`;

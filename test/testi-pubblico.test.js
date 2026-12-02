@@ -5,8 +5,8 @@ import { PREDEFINITI, convertiIntervalli, filtraCodice, nomePubblico, risolvi, r
 const cfg = risolvi({});
 
 test('i predefiniti scelti: tutto acceso tranne commenti, preambolo, scritta del controller e scena', () => {
-  for (const k of ['logo', 'bpm', 'frase', 'neon', 'muto', 'conto', 'scrittura', 'coda', 'etichette']) assert.equal(cfg[k].acceso, true, k);
-  for (const k of ['commenti', 'preambolo', 'controller', 'scena']) assert.equal(cfg[k].acceso, false, k);
+  for (const k of ['logo', 'bpm', 'frase', 'neon', 'muto', 'scrittura', 'coda', 'etichette']) assert.equal(cfg[k].acceso, true, k);
+  for (const k of ['commenti', 'preambolo', 'controller', 'scena', 'conto']) assert.equal(cfg[k].acceso, false, k); // il conto «tra N cicli» non lo vede il pubblico
   assert.equal(cfg.neon.testo, 'TECNOLOGIA CANAGLIA');
 });
 
@@ -41,8 +41,10 @@ test('etichette: il paracadute non compare mai, i nomi automatici si rinominano 
 test('testo dell\'etichetta nei vari stati', () => {
   assert.equal(testoEtichetta({ nome: 'basso' }, cfg), '● basso');
   assert.equal(testoEtichetta({ nome: 'basso', muto: true }, cfg), '● basso · muto');
-  assert.equal(testoEtichetta({ nome: 'basso', stato: 'arriva', mancano: 1.2 }, cfg), 'basso · tra 2 cicli');
-  assert.equal(testoEtichetta({ nome: 'basso', stato: 'arriva', mancano: 0.4 }, cfg), 'basso · tra 1 ciclo');
+  assert.equal(testoEtichetta({ nome: 'basso', stato: 'arriva', mancano: 1.2 }, cfg), 'basso');
+  const col = risolvi({ testiPubblico: { conto: { acceso: true } } });
+  assert.equal(testoEtichetta({ nome: 'basso', stato: 'arriva', mancano: 1.2 }, col), 'basso · tra 2 cicli');
+  assert.equal(testoEtichetta({ nome: 'basso', stato: 'arriva', mancano: 0.4 }, col), 'basso · tra 1 ciclo');
   assert.equal(testoEtichetta({ nome: 'basso', stato: 'scrittura' }, cfg), '● basso · in scrittura');
   assert.equal(testoEtichetta({ nome: 'jam', stato: 'scrittura', punto: false }, cfg), 'jam · in scrittura');
   const spento = risolvi({ testiPubblico: { muto: { acceso: false }, conto: { acceso: false }, scrittura: { acceso: false } } });

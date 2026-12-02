@@ -26,7 +26,7 @@ export const PREDEFINITE = {
   moviolaTastoController: null, // il numero MIDI del tasto del controller che mette un SEGNO nel registro
   paracaduteCicli: 2, // la transizione del paracadute
   transizione: 'sweep 8', // come si passa al prossimo brano: 'sweep 8' | 'sweep 4' | 'cut' (transizioni.js); il set può scriverne una per brano
-  sfondoProiettore: 'niente', // dietro al codice sul proiettore: niente, note, oscilloscopio
+  sfondoProiettore: 'note', // dietro al codice sul proiettore: niente, note, oscilloscopio
   hydra: true,
   logoSopraHydra: true,
   aperturaFantasma: true, // il testo fantasma dell'apertura (il codice scritto a casa, in grigio sotto quello che scrivo)

@@ -412,8 +412,8 @@ function disegna() {
 //    o più stretta ma alta fino ai pallini delle battute. Si prende la disposizione in cui il carattere viene più grande.
 // 2. Se non ci sta si rimpicciolisce il carattere, fino a un minimo leggibile da lontano.
 // 3. Se ancora non basta si scorre piano e da soli, una riga alla volta, fermandosi sul livello appena entrato o modificato.
-const MINIMO_ALTEZZA = 0.019; // il carattere più piccolo: 1,9% dell'altezza della finestra (20 px su un proiettore 1080p): si preferisce vedere più codice
-const CARATTERE_BASE = 30; // px a 1440 di larghezza, a scala 1 (deve stare uguale in uscita.css)
+const MINIMO_ALTEZZA = 0.015; // il carattere più piccolo: 1,9% dell'altezza della finestra (20 px su un proiettore 1080p): si preferisce vedere più codice
+const CARATTERE_BASE = 21; // px a 1440 di larghezza, a scala 1 (deve stare uguale in uscita.css)
 const scorrimento = new Scorrimento({ passoS: 1.8, pausaS: 4, tieniS: 14 });
 const novita = new Map(); // chiave → { testo, quando }: quando è entrato o cambiato
 let ultimaNovita = null; // { id, quando }
