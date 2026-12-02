@@ -1,6 +1,6 @@
-# Ultimo stato - 02/12/2026
-- Fatto: tappa 3a, NEW in CH8: il «+ jam» si chiama NEW, R8 manda il suo testo al prossimo ciclo (`premiRCanale` in app.js, `mandaNew` in pila.js). Prove nuove in `provaLivelli` (30/30). Le prove non aprono più finestre in primo piano (`SENZA_FUOCO` in main.js, `CUTX_PROVA_FUOCO=1` per il vecchio modo).
-- Funziona: livelli 30/30; prova di colpi,controller,uscita in corso a fine sessione.
-- Non verificato: foto con finestra nascosta (`--foto`); NEW provato solo con eventi finti, non con le mani; il proiettore di NEW (mostra il testo mentre lo scrivi) non guardato.
-- File: src/renderer/{app,pila}.js, src/main/{main,prova}.js, docs/NOVITA-6.0.md.
-- Prossimo: Valerio prova NEW con R8; poi 3b (modificare a mano ciò che suona e ciò che aspetta). «V7»: da chiarire con Valerio.
+# Ultimo stato - 02/12/2026 (sera)
+- Obiettivo: arrivare alla V7 (nome scelto da Valerio; i documenti dicono ancora 6.0/0.5.1: da allineare nel giro finale). Piano: `docs/superpowers/plans/2026-12-02-verso-la-v7.md`. Valerio ha dato via libera a lavorare in autonomia, senza fermarsi tra i pezzi; volume Mac al 20% per la sessione (lo ha chiesto lui); non portare finestre in primo piano (SENZA_FUOCO, controllo nascosto).
+- Fatto e pubblicato su main: 3a NEW in CH8 (R8); postazione nuova 1+2 (pannello a linguetta, codice sopra, mixer sotto a colonne, barra volume, effetti in colonna, modo suono/compongo con `localStorage cutx.modo`, foto in ~/Desktop/cutx-postazione-nuova/); 3b clip armata modificabile (`seguiModificheInAttesa` in app.js, parte `attesa` in prova.js); 3c «a tempo» sul proiettore (`vediATempo` in scrittura.js).
+- Prove: `npx electron . --prova=PARTI --silenzioso` (non `npm run prova:parte`, che tocca il volume). Unico guasto noto: cutoff 800 in `controller`.
+- Fatto dopo: 3d (righe di dissolvenza, `righeDissolvenza` in coda.js), 3e (`senzaInutili`), tappa 5 (l'apertura con fantasma esisteva già: aggiunto l'interruttore nelle impostazioni, sezione «apertura»).
+- Prossimo: CAMBIO (tappa 4, motore: solo io, mai Codex), cimice+HACK (tappa 6), giro finale (node --test in sottofondo, prova completa, libretto, manuale NOVITA, numero V7, foto con finestre nascoste da verificare: --foto funziona).
