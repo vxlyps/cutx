@@ -213,3 +213,47 @@ test('la velocità della scrittura vale anche per la cancellazione', () => {
   const svelta = pianoCancella(CODICE, { velocita: 2 });
   assert.ok(lenta.msPerUnita > svelta.msPerUnita * 3);
 });
+
+// --- «a tempo»: il codice preparato compare a pezzetti sui sedicesimi, senza cursore, e finisce sul battere ---
+import { vediATempo, pezzetti } from '../src/renderer/scrittura.js';
+
+test('a tempo: mai un cursore, il testo cresce a pezzetti e a `fine` è tutto', () => {
+  const testo = 'note("c3 e3 g3").s("sawtooth").lpf(600)';
+  const vecchi = [];
+  for (let t = 0; t <= 4000; t += 50) {
+    const v = vediATempo('', testo, 0, 4000, t, 125);
+    assert.equal(v.cursore, false);
+    assert.equal(v.prima + v.nascosto + v.dopo, testo, 'il testo intero c\'è sempre (il nascosto tiene il posto)');
+    vecchi.push(v.prima.length);
+  }
+  assert.ok(vecchi.every((x, i) => i === 0 || x >= vecchi[i - 1]), 'cresce soltanto');
+  assert.equal(vediATempo('', testo, 0, 4000, 4000, 125).fatto, true);
+  assert.equal(vediATempo('', testo, 0, 4000, 4000, 125).prima, testo);
+});
+
+test('a tempo: i passi cadono sui sedicesimi e l\'ultimo un sedicesimo prima di fine', () => {
+  const testo = 's("bd*4").gain(.8)';
+  const passo = 100;
+  const fine = 3000;
+  // il testo cambia solo a multipli del passo, contati dalla fine
+  const cambi = new Set();
+  let precedente = '';
+  for (let t = 0; t < fine; t += 5) {
+    const v = vediATempo('', testo, 0, fine, t, passo);
+    if (v.prima !== precedente) cambi.add((fine - t) % passo);
+    precedente = v.prima;
+  }
+  assert.deepEqual([...cambi], [0], 'ogni cambio cade su un sedicesimo');
+  assert.equal(vediATempo('', testo, 0, fine, fine - passo, passo).nascosto, '', 'a un sedicesimo da fine c\'è già tutto');
+});
+
+test('a tempo: poco tempo → pezzetti più grossi, ma arriva comunque; se sostituisce, il vecchio resta finché non si comincia', () => {
+  const testo = 'note("c3 e3 g3 b3").s("triangle").lpf(900).room(.4)';
+  const v = vediATempo('', testo, 0, 300, 250, 100);
+  assert.equal(v.cursore, false);
+  assert.equal(vediATempo('', testo, 0, 300, 300, 100).prima, testo);
+  const base = 's("bd")';
+  const prima = vediATempo(base, 's("bd*4")', 0, 5000, 10, 100);
+  assert.equal(prima.prima + prima.nascosto + prima.dopo, base, 'prima dell\'inizio si vede ancora il vecchio');
+  assert.equal(pezzetti('a.b(1)').join(''), 'a.b(1)');
+});

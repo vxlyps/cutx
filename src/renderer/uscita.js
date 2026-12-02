@@ -2,7 +2,7 @@
 // motore live, e dall'interfaccia solo le bozze (quello che sto scrivendo, che fa parte dello
 // spettacolo). Gli errori non arrivano mai qui. Se si chiude o crasha, le casse non lo sentono.
 import { aspetto, cicloDi, epocaDi, sostituente, sostituito as sostituitoDa } from './aspetto.js';
-import { Scrittore, piano as pianoScrittura, vedi as vediScrittura } from './scrittura.js';
+import { Scrittore, piano as pianoScrittura, vedi as vediScrittura, vediATempo } from './scrittura.js';
 import { arrotondaBpm, bpmDi, cpsAl, fraseDi } from './tempo.js';
 import { attivi, riempi } from './evidenzia.js';
 import { righeScorrevoli, righeVisibili } from './coda.js';
@@ -346,15 +346,16 @@ function disegna() {
     if (a.arriva && a.cursore) {
       // scrittura umana: da zero, o solo la differenza se sostituisce un livello (scrittura.js)
       const vecchio = sostituitoDa(l, viste);
-      const v = scrittore.stato(l.id, vecchio ? vecchio.codice.replace(/\s+$/, '') : '', a.testo, l.richiesto, epocaDi(mappa, l.da), epoca, vecchio?.id ?? null, preferenze.scrittura);
-      scrivi(b, v.prima, v.cursore, v.nascosto, v.dopo, v.lampeggia);
-      if (v.cursore) {
-        const cur = b.codice.querySelector('.cursore');
-        if (cur) {
-          const r = cur.getBoundingClientRect();
-          const s0 = $('scorri').getBoundingClientRect();
-          seguito = { top: r.top - s0.top, bottom: r.bottom - s0.top };
-        }
+      // il codice PREPARATO compare «a tempo» (pezzetti sui sedicesimi, senza cursore); il cursore resta per ciò che scrivo io davanti al pubblico
+      const base = vecchio ? vecchio.codice.replace(/\s+$/, '') : '';
+      const passo = mappa?.cps ? 1000 / (mappa.cps * 16) : 125;
+      const v = vediATempo(base, a.testo, l.richiesto, epocaDi(mappa, l.da), epoca, passo);
+      scrivi(b, v.prima, false, v.nascosto, v.dopo, false);
+      if (!v.fatto) {
+        // la vista segue il blocco che sta comparendo (intero: il testo che manca c'è già, invisibile, al suo posto)
+        const r = b.codice.getBoundingClientRect();
+        const s0 = $('scorri').getBoundingClientRect();
+        seguito = { top: r.top - s0.top, bottom: r.bottom - s0.top };
         // quando una modifica cambia il numero di righe le misure vanno rifatte
         firma.push(`${chiave}|h${Math.round(b.codice.offsetHeight)}`);
       }

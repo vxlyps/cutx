@@ -271,6 +271,32 @@ export function unitaA(p, richiesto, fine, epoca) {
   return ((epoca - inizio) / Math.max(1, fine - inizio)) * p.totale;
 }
 
+// --- «a tempo»: il codice PREPARATO a casa compare a pezzetti sui sedicesimi, senza cursore, e finisce sul battere ---
+// (il codice scritto a mano ha invece il cursore, lettera per lettera: è l'altro modo, quello vero.)
+const PEZZETTI = /\s+|[A-Za-z0-9_$]+|./g;
+export const pezzetti = (testo) => testo.match(PEZZETTI) ?? [];
+
+// Cosa si vede all'epoca `epoca` per un testo preparato che entra a `fine`, partendo da `base` (il livello che sostituisce, o '').
+// Ogni passo dura un sedicesimo (`passoMs`) e porta `perPasso` pezzetti; se c'è poco tempo i pezzetti per passo crescono,
+// così l'ultimo passo cade sempre un sedicesimo prima di `fine`. Stessa forma di vedi(): { prima, nascosto, dopo, cursore: false, fatto }.
+export function vediATempo(base, testo, richiesto, fine, epoca, passoMs, perPasso = 2) {
+  const d = diffTesto(base, testo);
+  const pezzi = pezzetti(d.aggiunti);
+  const suf = d.suf ? testo.slice(testo.length - d.suf) : '';
+  const pre = testo.slice(0, d.pre);
+  const fatto = { prima: testo, nascosto: '', dopo: '', cursore: false, fatto: true, lampeggia: false };
+  if (!pezzi.length || epoca >= fine || !(passoMs > 0)) return fatto;
+  const disponibili = Math.max(1, Math.floor((fine - richiesto) / passoMs));
+  const passi = Math.min(Math.ceil(pezzi.length / perPasso), disponibili);
+  const per = Math.ceil(pezzi.length / passi);
+  const inizio = fine - passi * passoMs;
+  if (epoca < inizio && !base) return { prima: '', nascosto: testo, dopo: '', cursore: false, fatto: false, lampeggia: false }; // un livello nuovo tiene il suo posto, invisibile
+  if (epoca < inizio) return { prima: base.slice(0, d.pre), nascosto: '', dopo: base.slice(d.pre), cursore: false, fatto: false, lampeggia: false };
+  const k = Math.min(passi, Math.floor((epoca - inizio) / passoMs) + 1);
+  const n = Math.min(pezzi.length, k * per);
+  return { prima: pre + pezzi.slice(0, n).join(''), nascosto: pezzi.slice(n).join(''), dopo: suf, cursore: false, fatto: false, lampeggia: false };
+}
+
 // Le scritture in corso, una per livello: tiene da parte quella che stava finendo quando ne arriva una sul livello con lo stesso nome.
 export class Scrittore {
   constructor() {
