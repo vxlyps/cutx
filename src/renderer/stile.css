@@ -3898,3 +3898,17 @@ input[type='checkbox'] {
 .mixer-stretto .ch-suona { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* via i numeri dalle clip (②③…): erano l'ordine nel file, non c'entrano con le manopole del nano */
 #livelli .card.livello .manopola-n { display: none; }
+
+/* La fila di manopole sotto il mixer: gli effetti del canale in mano (come l'X-Touch). Si accende in verde ciò che è fuori dal neutro. */
+.effetti-striscia { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; padding: 8px 12px 10px; border-top: 1px solid var(--linea); flex-shrink: 0; position: relative; }
+.effetti-striscia::before { content: attr(data-canale); position: absolute; right: 14px; top: -9px; padding: 0 6px; background: var(--fondo); font-size: 10px; letter-spacing: .1em; color: var(--testo); }
+.eff-cella { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 5px 6px; border: 1px solid var(--linea); border-radius: 6px; min-width: 0; }
+.eff-manopola { grid-row: 1 / 3; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--bordo); position: relative; }
+.eff-manopola::after { content: ""; position: absolute; left: 50%; top: 2px; width: 2px; height: 9px; margin-left: -1px; background: var(--testo); transform-origin: 50% 9px; transform: rotate(var(--r, 0deg)); }
+.eff-valore { font-size: 12px; min-width: 0; color: var(--grigio); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: end; }
+.eff-nome { font-size: 8px; letter-spacing: .02em; align-self: start; white-space: nowrap; min-width: 0; }
+.eff-cella.acceso { border-color: var(--marcio-scuro); }
+.eff-cella.acceso .eff-manopola { border-color: var(--marcio); }
+.eff-cella.acceso .eff-manopola::after { background: var(--marcio); }
+.eff-cella.acceso .eff-valore { color: var(--testo); }
+.effetti-striscia.senza-canale { opacity: .35; }

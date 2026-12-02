@@ -30,6 +30,7 @@ import { Controller } from './controller.js';
 import { PaginaController } from './impostazioni-controller.js';
 import { Specchio } from './specchio.js';
 import { FADER_PREDEFINITO } from './controller-mappa.js';
+import { StrisciaEffetti } from './striscia-effetti.js';
 import { AZIONI, comboDa, corrisponde, effettive, scriveTesto } from './scorciatoie.js';
 import { modoDopo, modoValido } from './sfondo.js';
 import { Cronologia } from './cronologia.js';
@@ -1530,6 +1531,7 @@ function impostaBranoCanali() {
   statoCanali.impostaBrano(cue.modo === 'brano' && cue.brano ? { nome: cue.nomeBrano, bpm: B.bpmDelBrano(cue.brano.modello), beat: cue.brano.modello.beat, sezioni: cue.brano.modello.sezioni } : null);
 }
 // Il CUE e la griglia dicono la stessa cosa: sulle card compaiono LIVE e NEXT, e quello che scelgo in un posto lo ritrovo nell'altro.
+let strisciaEffetti = null;
 function aggiornaCanali() {
   if (!griglia) return;
   impostaBranoCanali();
@@ -1538,6 +1540,13 @@ function aggiornaCanali() {
   // gli effetti di ogni canale, scritti come codice (la coda dei livelli che suonano lì, più il volume se non è al massimo)
   const effetti = vista.map((v) => livelliLive.filter((l) => l.a === null && chDelLivello(l) === v.indice).flatMap((l) => righeVisibili(l.coda, l.volume)));
   griglia.aggiorna(vista, mappa ? cicloAdesso() : null, doveEntra(), canaleInMano(), effetti, statoCambio());
+  {
+    // la fila di manopole: gli effetti del canale in mano (se nessuno è in mano, il primo che suona, altrimenti spenta)
+    const inMano = canaleInMano();
+    const ch = inMano ?? vista.find((v) => v.suona)?.indice ?? null;
+    const coda = ch === null ? [] : livelliLive.filter((l) => l.a === null && chDelLivello(l) === ch).flatMap((l) => l.coda ?? []);
+    (strisciaEffetti ??= new StrisciaEffetti($('effetti-striscia'))).aggiorna(coda, ch === null ? 1 : vista[ch]?.fader?.valore, ch === null ? null : `${ch + 1} ${vista[ch]?.nome ?? ''}`);
+  }
   nano.mostra(vista, { cycle: entraTra !== ENTRA_TRA_BASE, rec: !!synth.rec, stop: paracaduteAperto });
   cue.mostraVolumiCh(vista);
   cue.segnaNext(new Set(vista.filter((v) => v.armato && v.next).map((v) => v.next.id)), new Set(vista.filter((v) => v.suona).map((v) => v.suona.id)));
