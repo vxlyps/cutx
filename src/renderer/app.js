@@ -51,6 +51,7 @@ import { attivi, patternDi } from './evidenzia.js';
 import { confineGriglia, faseDi, liveVuoto } from './ancora.js';
 import { creaDispettiApp } from '../cimice/dispetti-app.js';
 import { creaHackApp } from '../cimice/hack-app.js';
+import { livelloCimice } from '../cimice/dispetti.js';
 import { creaMangia } from '../cimice/mangia.js';
 import gattoInPiedi from '../../design/risorse/gatti/gatto_in_piedi_logo_marcio.svg';
 import { Motore } from './motori.js';
@@ -143,7 +144,19 @@ const hack = creaHackApp({
   alProiettore: (m) => portaUscita?.postMessage(m),
   avviso: (t) => cue.avviso(t),
   fermaTutto: () => fermaTutto(),
+  zampette: (acceso) => zampette(acceso),
 });
+// Le zampette: dopo che il suono è sparito, il camminare delle cimici. Un livello di rumore a volume basso (granelli brevi, sparsi, un po' a destra
+// e un po' a sinistra), solo nel silenzio del finale. È un livello come gli altri (limiter compreso): si ferma con tutto il resto.
+const ZAMPETTE = 'stack(s("white*8").hpf(4500).lpf(9500).attack(.001).decay(.012).sustain(0).gain(.2).degradeBy(.45).pan(rand),s("white*16").hpf(7000).attack(.001).decay(.006).sustain(0).gain(.1).degradeBy(.6).pan(rand),s("crackle*4").hpf(3000).gain(.12).degradeBy(.5))';
+function zampette(acceso) {
+  if (inTest) return;
+  if (acceso) live.manda({ tipo: 'entra', ch: chDelTipo(canaliConfig, ''), nome: 'zampette', codice: ZAMPETTE, provenienza: 'hack', cicli: 1, volume: 0.6 });
+  else {
+    const l = livelliLive.find((x) => x.nome === 'zampette' && x.a === null);
+    if (l) live.manda({ tipo: 'togli', livello: l.id, dissolvenza: { cicli: 1, tipo: 'volume' } });
+  }
+}
 // Il codice «mangiato» si vede anche nel mio editor (CUE e card del live), ma è solo un disegno sopra: il testo non cambia e alla fine è com'era.
 const mangiaLavoro = creaMangia({
   radici: '.colonna.cue .cm-content, #colonna-live .cm-content, #colonna-live pre.codice',
@@ -154,6 +167,14 @@ const mangiaLavoro = creaMangia({
     return carta && st.usciti.has(carta.livello?.nome) ? 1 : st.mangia; // le righe di un livello uscito si svuotano del tutto
   },
 });
+// ⏪ ⏩: il livello della cimice, da 1 a 5, a mano. Niente cresce da solo.
+function cambiaLivelloCimice(delta) {
+  const c = preferenze.cimice ?? {};
+  const prima = livelloCimice(c);
+  const dopo = Math.max(1, Math.min(5, prima + delta));
+  if (dopo !== prima) window.cutx.salvaPreferenze({ cimice: { ...c, livello: dopo } });
+  cue.avviso(`cimice · livello ${dopo}/5`);
+}
 function avviaHack() {
   if (hack.avvia({ minuti: preferenze.cimice?.hackMinuti ?? 2, ciclo: cicloAdesso(), ms: performance.now() })) cue.avviso('HACK: la cimice si prende il set · ⌥⌘⇧H o il bottone per fermarla, il paracadute rimette tutto');
 }
@@ -1237,6 +1258,8 @@ const FA = {
   aggiungiSezione: () => cue.aggiungiSezione(),
   fraseDaCapo,
   paracadute: paracaduteDoppio,
+  cimiceGiu: () => cambiaLivelloCimice(-1),
+  cimiceSu: () => cambiaLivelloCimice(1),
   fermaDispetti: () => { hack.ferma(cicloAdesso(), 'tasto'); dispetti.fermaTutti(cicloAdesso(), 'tasto'); cue.avviso('dispetti fermati'); },
   hack: hackDoppio,
   uscitaIntera: () => window.cutx.uscitaSchermoIntero(),
@@ -1581,7 +1604,7 @@ let projAperto = null; // { numero, sottotitolo, … } o null
 let projUltimo = null;
 const projDelLivello = new Map(); // nome del livello live → numero del PROJ da cui è partito
 const projInLive = () => new Set(pila.livelli.map((l) => projDelLivello.get(l.nome)).filter(Boolean));
-const SEMPRE_DEL_LIVE = new Set(['paracadute', 'fermaTutto', 'togli', 'muto', 'fermaDispetti', 'hack']);
+const SEMPRE_DEL_LIVE = new Set(['paracadute', 'fermaTutto', 'togli', 'muto', 'fermaDispetti', 'hack', 'cimiceGiu', 'cimiceSu']);
 function mostraProj(info) {
   projAperto = info?.aperto ?? null;
   projUltimo = info?.ultimo ?? null;

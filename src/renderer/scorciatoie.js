@@ -28,6 +28,8 @@ export const AZIONI = [
   { id: 'passaBrano', nome: 'passa al prossimo brano (due volte di fila)', predefinita: 'Shift+Meta+KeyP' },
   { id: 'paracadute', nome: 'paracadute (due volte di fila)', predefinita: 'Meta+KeyP' },
   { id: 'hack', nome: 'finale HACK della cimice (due volte di fila)', predefinita: 'Alt+Shift+Meta+KeyH' },
+  { id: 'cimiceGiu', nome: 'cimice ⏪ un livello in meno', predefinita: 'Alt+Meta+ArrowLeft' },
+  { id: 'cimiceSu', nome: 'cimice ⏩ un livello in più', predefinita: 'Alt+Meta+ArrowRight' },
   { id: 'fermaDispetti', nome: 'ferma i dispetti della cimice', predefinita: 'Alt+Meta+KeyX' },
   { id: 'uscitaIntera', nome: 'apri / chiudi l\'uscita', predefinita: 'Ctrl+Meta+KeyF' },
   { id: 'annullaSet', nome: 'annulla l\'ultima azione sul set (fuori dagli editor)', predefinita: 'Meta+KeyZ', soloFuori: true },

@@ -568,8 +568,7 @@ export class Impostazioni {
       rigaInterruttore(c.trema, p.trema !== false, (x) => salva({ trema: x })),
       rigaInterruttore(c.dispetti, p.dispetti === true, (x) => salva({ dispetti: x })),
       riga(c.dispettiFrequenza, selFreqDispetti),
-      riga(c.intensita, cursore('imp-cimice-intensita', 0, 1, 0.05, p.intensita, (n) => `${Math.round(n * 100)}%`, (n) => salva({ intensita: n }))),
-      riga(c.crescita, cursore('imp-cimice-crescita', 0, 90, 5, p.crescita, (n) => (n === 0 ? 'sempre uguale' : `${n} min`), (n) => salva({ crescita: n }))),
+      riga(c.livello, cursore('imp-cimice-livello', 1, 5, 1, p.livello ?? 3, (n) => `livello ${n}`, (n) => salva({ livello: n }))),
       riga(c.hackMinuti, cursore('imp-cimice-hack', 1, 3, 0.5, p.hackMinuti, (n) => `${n} min`, (n) => salva({ hackMinuti: n }))),
       crea('p', 'secondario a-capo', c.firma),
     );

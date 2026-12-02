@@ -23,7 +23,14 @@ export const FREQUENZE_DISPETTI = {
 const tra = (x, a, b) => Math.max(a, Math.min(b, x));
 // Quanto si sente (0…1): lo slider «intensità» e, se la crescita è accesa, quanto è avanti il set (da 35% a 100% dello slider
 // in `crescita` minuti: più il set va avanti, più la cimice pesa). Quando la cimice entra non va mai sotto 0.6: deve sentirsi.
+// I livelli della cimice (1…5, scelti a mano con ⏪ ⏩): ognuno è una forza fissa, niente cresce da sola col passare del set.
+export const LIVELLI_CIMICE = [0.2, 0.4, 0.6, 0.8, 1];
+export const livelloCimice = (prefs) => tra(Math.round(Number.isFinite(prefs?.livello) ? prefs.livello : 3), 1, LIVELLI_CIMICE.length);
 export function forzaDispetti(prefs, minuti = 0, entra = false) {
+  if (Number.isFinite(prefs?.livello)) {
+    const k = LIVELLI_CIMICE[livelloCimice(prefs) - 1];
+    return entra ? Math.max(k, 0.6) : k;
+  }
   const intensita = tra(Number.isFinite(prefs?.intensita) ? prefs.intensita : 0.6, 0, 1);
   const crescita = Number.isFinite(prefs?.crescita) ? prefs.crescita : 45;
   const avanti = crescita > 0 ? tra(minuti / crescita, 0, 1) : 1;

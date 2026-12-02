@@ -21,6 +21,7 @@ export function creaHackApp(env) {
 
   function ferma(ciclo, motivo = 'stop') {
     annullaChiusura();
+    env.zampette?.(false); // se le zampette stavano suonando, si fermano con tutto il resto
     if (!s) return false;
     for (const slot of s.slot) slot.fermaTutti(ciclo, motivo);
     // i volumi tornano com'erano (sono innocui e immediati)
@@ -69,6 +70,10 @@ export function creaHackApp(env) {
         if (f >= 1) return this.finale(ciclo);
         const c = curva(f);
         s.mangia = c.mangia;
+        if (c.passo && c.passo !== s.passo) {
+          s.passo = c.passo; // morsi → brandelli: lo si legge sullo schermo di lavoro, mai sul proiettore
+          env.avviso?.(`HACK · ${c.passo}`);
+        }
         const n = s.snap.length;
         s.usciti = new Set(s.snap.filter((x, i) => livelloUscito(f, i, n)).map((x) => x.nome));
         for (const slot of s.slot) slot.tic(ciclo);
@@ -114,9 +119,11 @@ export function creaHackApp(env) {
       s = null;
       env.fermaTutto();
       // il suono è fermo ma il proiettore resta com'è (codice mangiato, cimici): poi vanno via, poi lo schermo nero con la scritta
+      // zampette: nel silenzio si sente il camminare delle cimici (un livello a bassissimo volume, fatto di rumore: env.zampette)
       chiusura = [
-        imposta(() => env.alProiettore({ tipo: 'hack', fase: 'vanno' }), attese.silenzioMs),
-        imposta(() => { chiusura = []; env.alProiettore({ tipo: 'hack', fase: 'nero' }); }, attese.silenzioMs + attese.vannoMs),
+        imposta(() => { env.avviso?.('HACK · zampette'); env.zampette?.(true); }, Math.min(1500, attese.silenzioMs / 3)),
+        imposta(() => { env.zampette?.(false); env.alProiettore({ tipo: 'hack', fase: 'vanno' }); }, attese.silenzioMs),
+        imposta(() => { chiusura = []; env.avviso?.('HACK · nero'); env.alProiettore({ tipo: 'hack', fase: 'nero' }); }, attese.silenzioMs + attese.vannoMs),
       ];
     },
   };

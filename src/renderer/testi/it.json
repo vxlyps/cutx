@@ -1006,6 +1006,10 @@
       "nome": "dispetti · intensità",
       "testo": "quanto si sentono i dispetti: a poco i ritocchi sono leggeri, al massimo il filtro si chiude davvero, l'eco e la stanza si sentono, il suono si sporca e durano di più. Quando la cimice entra fa sempre un dispetto che si sente."
     },
+    "livello": {
+      "nome": "cimice · livello",
+      "testo": "da 1 a 5: quanto si sentono i dispetti, sempre lo stesso per tutto il set (non cresce da solo). Si cambia dal vivo con ⌥⌘← e ⌥⌘→ (⏪ ⏩). Disturba già dall'apertura."
+    },
     "crescita": {
       "nome": "dispetti · crescita nel set",
       "testo": "più il set va avanti più la cimice pesa: parte al 35% dell'intensità e arriva al 100% dopo questi minuti (e interviene più spesso). A «sempre uguale» l'intensità non cambia col tempo."

@@ -10,8 +10,8 @@ const PUNTI = [
   { f: 0.0, ogni: null, insieme: 0, secondi: 2, cimici: 1, mangia: 0, volume: 1 },
   { f: 0.1, ogni: 2, insieme: 1, secondi: 2, cimici: 1, mangia: 0, volume: 1 },
   { f: 0.3, ogni: 1, insieme: 3, secondi: 4, cimici: 2, mangia: 0.08, volume: 1 },
-  { f: 0.55, ogni: 0.5, insieme: 3, secondi: 4, cimici: 4, mangia: 0.4, volume: 0.85 },
-  { f: 0.8, ogni: 0.25, insieme: 3, secondi: 4, cimici: 6, mangia: 0.85, volume: 0.5 },
+  { f: 0.55, ogni: 0.5, insieme: 3, secondi: 4, cimici: 4, mangia: 0.4, volume: 0.95 }, // i dispetti distruggono, il volume scende poco
+  { f: 0.8, ogni: 0.25, insieme: 3, secondi: 4, cimici: 6, mangia: 0.85, volume: 0.8 },
   { f: 0.95, ogni: 0.25, insieme: 3, secondi: 4, cimici: 8, mangia: 1, volume: 0 },
   { f: 1.0, ogni: null, insieme: 0, secondi: 2, cimici: 8, mangia: 1, volume: 0 },
 ];
@@ -28,6 +28,8 @@ export function curva(f) {
   return {
     f: x,
     fase: x < 0.1 ? 'brano' : x < 0.3 ? 'inizio' : x < 0.55 ? 'sale' : x < 0.8 ? 'caos' : x < 0.95 ? 'collasso' : x < 1 ? 'ultimo' : 'fine',
+    // i quattro passi: morsi (il codice comincia a essere mangiato), brandelli (le righe se ne vanno), poi — a set fermo — zampette e nero (hack-app.js)
+    passo: x >= 0.3 && x < 0.55 ? 'morsi' : x >= 0.55 && x < 0.95 ? 'brandelli' : null,
     ogni: a.ogni,
     insieme: a.insieme,
     secondi: a.secondi,
