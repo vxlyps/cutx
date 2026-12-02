@@ -3912,3 +3912,9 @@ input[type='checkbox'] {
 .eff-cella.acceso .eff-manopola::after { background: var(--marcio); }
 .eff-cella.acceso .eff-valore { color: var(--testo); }
 .effetti-striscia.senza-canale { opacity: .35; }
+
+/* La finestrella della mano: sopra a tutto, si sposta dalla barra e si ridimensiona dall'angolo (finestra-mobile.js) */
+.mani-finestra.finestra-mobile { position: fixed; z-index: 60; margin: 0; padding: 0 8px 10px; gap: 6px; border-color: #4a5237; box-shadow: 0 10px 30px #000c; background: #0b0d09; }
+.fm-barra { margin: 0 -8px; padding: 5px 10px; background: #161a10; border-radius: 9px 9px 0 0; font-size: 10px; letter-spacing: .14em; color: var(--grigio); cursor: grab; user-select: none; touch-action: none; }
+.fm-barra:active { cursor: grabbing; }
+.fm-angolo { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, var(--grigio) 50%); border-radius: 0 0 9px 0; }

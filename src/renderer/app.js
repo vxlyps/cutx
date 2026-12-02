@@ -30,6 +30,7 @@ import { Controller } from './controller.js';
 import { PaginaController } from './impostazioni-controller.js';
 import { Specchio } from './specchio.js';
 import { FADER_PREDEFINITO } from './controller-mappa.js';
+import { rendiMobile } from './finestra-mobile.js';
 import { StrisciaEffetti } from './striscia-effetti.js';
 import { AZIONI, comboDa, corrisponde, effettive, scriveTesto } from './scorciatoie.js';
 import { modoDopo, modoValido } from './sfondo.js';
@@ -2045,6 +2046,7 @@ const salvaZonaMani = (zona) => {
   maniVista.mostraZona(zona);
 };
 const maniVista = new ManiVista($('mani-finestra'), { suZona: salvaZonaMani });
+rendiMobile($('mani-finestra')); // la mano sta in una finestrella che si sposta, non più nel pannello di sinistra
 const nuovoControlloMani = () => {
   const p = maniPref();
   return new ControlloMano({ modo: p.modo, sensibilita: p.sensibilita, aggancioMs: p.aggancioMs, zona: p.zona ?? ZONA_TUTTA, cicloMs: cicloMsMani });
