@@ -1545,7 +1545,8 @@ function aggiornaCanali() {
     // la fila di manopole: gli effetti del canale in mano (se nessuno è in mano, il primo che suona, altrimenti spenta)
     const inMano = canaleInMano();
     const ch = inMano ?? vista.find((v) => v.suona)?.indice ?? null;
-    const coda = ch === null ? [] : livelliLive.filter((l) => l.a === null && chDelLivello(l) === ch).flatMap((l) => l.coda ?? []);
+    const dalLivello = ch === null ? [] : livelliLive.filter((l) => l.a === null && chDelLivello(l) === ch).flatMap((l) => l.coda ?? []);
+    const coda = ch === null ? [] : [...(righeManiCH.get(ch)?.values() ?? []), ...dalLivello]; // le manopole del canale, poi la coda di ciò che suona (l'ultima riga vince)
     (strisciaEffetti ??= new StrisciaEffetti($('effetti-striscia'))).aggiorna(coda, ch === null ? 1 : vista[ch]?.fader?.valore, ch === null ? null : `${ch + 1} ${vista[ch]?.nome ?? ''}`);
   }
   nano.mostra(vista, { cycle: entraTra !== ENTRA_TRA_BASE, rec: !!synth.rec, stop: paracaduteAperto });
@@ -2295,6 +2296,21 @@ function mostraLive() {
   aggiornaCanali();
 }
 
+// Il tempo del set segue la canzone: a live vuoto, un brano nel CUE a 140 porta il set a 140 (prima restava a 120 finché non entrava qualcosa).
+// Una volta sola per brano: se poi cambio il tempo a mano, non glielo rimetto.
+let tempoBranoDato = '';
+function portaIlSetAlBrano() {
+  if (inTest || !live.viva || !mappa) return;
+  if (livelliLive.some((l) => l.a === null)) return; // qualcosa suona o sta per entrare: il tempo lo decide il passaggio
+  const bpm = cue.modo === 'brano' && cue.brano ? B.bpmDelBrano(cue.brano.modello) : null;
+  if (!bpm) return;
+  const chiave = `${cue.nomeBrano}|${bpm}`;
+  if (chiave === tempoBranoDato) return;
+  tempoBranoDato = chiave;
+  const set = bpmSet();
+  if (set !== null && Math.abs(set - bpm) >= 0.5) live.manda({ tipo: 'tempo', bpm });
+}
+
 function mostraCue() {
   const etichetta = (m) => (m.viva && m.stato.codice && m.stato.nome ? { nome: m.stato.nome, provenienza: m.stato.provenienza ?? '' } : null);
   // live = sta suonando o sta per entrare
@@ -2304,6 +2320,7 @@ function mostraCue() {
   controllaPassaggio();
   serata.segnaLive(livelliLive);
   cue.aggiornaTempo({ set: bpmSet(), occupato: livelliLive.some((l) => l.a === null) });
+  portaIlSetAlBrano();
   const b = $('cuffia-onoff');
   b.classList.toggle('on', cuffia.viva && cuffiaUdibile);
   b.querySelector('i').textContent = !cuffia.viva ? '–' : cuffiaUdibile ? 'on' : 'off';

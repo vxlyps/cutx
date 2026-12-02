@@ -66,8 +66,8 @@ export class Griglia {
         riga.classList.toggle('suona', !!v.suona);
         riga.classList.toggle('vecchia', v.vecchia);
         const testa = crea('div', 'ch-testa');
-        const tipi = v.tipi.join(' · ');
-        testa.append(crea('span', 'ch-nome', `${v.indice + 1} ${v.nome}`), ...(tipi.toLowerCase() === String(v.nome).toLowerCase() ? [] : [crea('span', 'lbl ch-n', tipi)]));
+        const tipi = v.tipi.filter((t) => t.toLowerCase() !== String(v.nome).toLowerCase()).join(' · '); // il tipo che è già il nome non si ripete
+        testa.append(crea('span', 'ch-nome', `${v.indice + 1} ${v.nome}`), crea('span', 'lbl ch-n', tipi)); // la riga dei tipi c'è sempre (anche vuota): così tutte le colonne hanno le righe alla stessa altezza
         testa.title = 'clic: il canale va in FOCUS (le manopole dell\'X-Touch lavorano su di lui)';
         testa.onclick = () => this.azioni.inMano?.(v.indice);
         const ora = crea('div', 'ch-ora');

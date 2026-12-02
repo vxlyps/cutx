@@ -3768,7 +3768,7 @@ input[type='checkbox'] {
 .ch-testa { display: flex; flex-direction: column; line-height: 1.1; }
 .ch-nome { font-family: 'Canaglia Stencil', monospace; font-size: 16px; color: var(--testo); }
 .ch-riga.suona .ch-nome { color: var(--marcio); }
-.ch-n { font-size: 9px; }
+.ch-n { font-size: 9px; letter-spacing: .04em; min-height: 12px; line-height: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ch-mezzo { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .ch-ora { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; min-width: 0; }
 .ch-suona { font-size: 13px; }

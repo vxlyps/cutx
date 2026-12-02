@@ -1129,6 +1129,9 @@ async function provaCambio({ finestre, scrivi }) {
   const A = '// @brano cambio a\n// @bpm 240\n// @clip basso a · bass\nnote("<c2 g1>").s("sine").gain(.0001)\n// @clip melo a · lead\nn("0 2 4").scale("C:minor").s("triangle").gain(.0001)\n';
   const B = '// @brano cambio b\n// @bpm 240\nsetcpm(240/4)\n// @beat\n// @scena groove\ns("sine*4").gain(.0001)\n// @clip basso b · bass\nnote("<f1 ab1>").s("sawtooth").gain(.0001)\n// @clip melo b · lead\nn("5 7 9").scale("F:minor").s("square").gain(.0001)\n';
   await js(`cutxProva.cue.apriModello('cambio_a.cutx', ${JSON.stringify(A)}, 'attivo'); cutxProva.cue.cambiaModo('brano')`);
+  await aspetta(3.5); // il tempo del set segue la canzone nel CUE: a live vuoto, 240 e non il 120 di partenza
+  const bpmBrano = await js('cutxProva.diagnosi().bpm');
+  controlla('a live vuoto il BPM del set è quello della canzone nel CUE (240)', Math.round(bpmBrano) === 240, String(bpmBrano));
   await js(`cutxProva.valuta('live', 'setcpm(240/4)')`);
   await aspetta(0.5);
   const entra = (ch, nome, codice, provenienza) => js(`cutxProva.richiestaLive(${JSON.stringify({ tipo: 'entra', ch, nome, codice, provenienza, cicli: 1 })})`);
