@@ -5,7 +5,7 @@ import { aspetto, cicloDi, epocaDi, sostituente, sostituito as sostituitoDa } fr
 import { Scrittore, piano as pianoScrittura, vedi as vediScrittura, vediATempo } from './scrittura.js';
 import { arrotondaBpm, bpmDi, cpsAl, fraseDi } from './tempo.js';
 import { attivi, riempi } from './evidenzia.js';
-import { righeScorrevoli, righeVisibili } from './coda.js';
+import { righeDissolvenza, righeScorrevoli, righeVisibili, senzaInutili } from './coda.js';
 import { StatoMisura, testoMisura } from './striscia.js';
 import { creaStriscia, disegnaNote, muoviTestina } from './striscia-vista.js';
 import { MemoriaOnda, disegnaLed } from './onda-led.js';
@@ -365,7 +365,7 @@ function disegna() {
       scrivi(b, a.testo.slice(0, v.resta), true, a.testo.slice(v.resta), '', v.lampeggia, v.selezione);
     } else if (a.cursore) scrivi(b, a.mostrato, true, a.testo.slice(a.mostrato.length));
     else riempi(b.codice, a.testo, a.arriva || l.muto ? [] : convertiIntervalli(attivi(l.originale, ciclo, l.zero), l.inv), 'nota');
-    mostraCoda(b, a.arriva || !testi.coda.acceso ? [] : righeScorrevoli(righeVisibili(l.coda, l.volume), l.scivola, ciclo), chiave, firma, epoca, !a.arriva && testi.coda.acceso);
+    mostraCoda(b, a.arriva || !testi.coda.acceso ? [] : [...senzaInutili(righeScorrevoli(righeVisibili(l.coda, l.volume), l.scivola, ciclo)), ...righeDissolvenza(l.sfuma, ciclo)], chiave, firma, epoca, !a.arriva && testi.coda.acceso);
     mostraStriscia(b, l, a, ciclo, firma, chiave, epoca);
     suona ||= !a.arriva && !l.muto;
   }

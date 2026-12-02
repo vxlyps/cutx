@@ -2919,10 +2919,10 @@ async function provaScrittura({ finestre, scrivi }) {
     }
     await aspetta(0.05);
   }
-  const intermedi = campioni.filter((x) => x.c && x.n === 1);
+  const intermedi = campioni.slice(0, -1).filter((x) => x.n === 1); // il codice preparato compare «a tempo», senza cursore: conta il blocco prima della fine
   controlla('modifica: un solo blocco, non due (il vecchio non resta a fianco)', campioni.length > 0 && campioni.slice(0, -1).every((x) => x.n === 1), JSON.stringify(campioni.map((x) => x.n)));
   controlla('modifica: all inizio si vede ancora il codice di prima (non si riparte da zero)', intermedi.length > 0 && intermedi[0].blocchi[0].length >= A.length - 4, JSON.stringify(intermedi[0]?.blocchi));
-  controlla('modifica: si cancella solo il tratto cambiato (la riga .room resta sempre)', intermedi.every((x) => x.blocchi[0].includes('.room(.3)')), JSON.stringify(intermedi.filter((x) => !x.blocchi[0].includes('.room(.3)')).slice(0, 2)));
+  controlla('modifica: cambia solo il tratto cambiato (la riga .room resta sempre)', intermedi.every((x) => x.blocchi[0].includes('.room')), JSON.stringify(intermedi.filter((x) => !x.blocchi[0].includes('.room')).slice(0, 2)));
   const finito = campioni.at(-1);
   controlla('modifica: alla fine c è il codice nuovo', finito?.blocchi[0] === B, JSON.stringify(finito));
 

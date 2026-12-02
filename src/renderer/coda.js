@@ -200,3 +200,52 @@ export function applicaGlobali(pattern, righe) {
     return { errore: String(e.message ?? e) };
   }
 }
+
+
+// --- Il proiettore mostra solo ciò che conta (tappa 3e) ---
+// «Prova per ogni riga»: se la cancello e il suono non cambia, non si mostra. Qui le righe che sono l'identità esatta
+// (un volume a 1, un passa-basso tutto aperto, un riverbero a 0…): cancellarle non cambia niente, quindi sul proiettore non compaiono.
+const IDENTITA = {
+  gain: (n) => n === 1,
+  velocity: (n) => n === 1,
+  lpf: (n) => n >= 20000,
+  cutoff: (n) => n >= 20000,
+  hpf: (n) => n <= 20,
+  hcutoff: (n) => n <= 20,
+  lpq: (n) => n === 0,
+  room: (n) => n === 0,
+  delay: (n) => n === 0,
+  delayfeedback: (n) => n === 0,
+  shape: (n) => n === 0,
+  distort: (n) => n === 0,
+  coarse: (n) => n <= 1,
+  crush: (n) => n >= 16,
+  speed: (n) => n === 1,
+  fast: (n) => n === 1,
+  slow: (n) => n === 1,
+  pan: (n) => n === 0.5,
+  orbit: (n) => n === 1,
+};
+const SOLO_NUMERO = /^\s*\.([A-Za-z_]\w*)\(\s*(-?(?:\d+\.?\d*|\.\d+))\s*\)\s*;?\s*$/;
+
+// Una riga che non cambia il suono (solo le identità esatte di sopra: nel dubbio una riga si mostra).
+export function rigaInutile(riga) {
+  const m = String(riga).match(SOLO_NUMERO);
+  return !!m && !!IDENTITA[m[1]]?.(Number(m[2]));
+}
+
+export const senzaInutili = (righe) => righe.filter((r) => !rigaInutile(r));
+
+// --- La dissolvenza come riga di codice leggibile (tappa 3d) ---
+// Mentre un livello entra o esce con una dissolvenza si legge cosa sta succedendo, con i numeri veri (verso, durata in cicli,
+// filtro): la curva del volume è a potenza costante (nel motore), la riga dice da dove a dove e in quanti cicli.
+// `sfuma` = { verso, da, a, filtro } come lo pubblica il motore; sparisce quando la dissolvenza finisce.
+export function righeDissolvenza(sfuma, ciclo) {
+  if (!sfuma || !Number.isFinite(sfuma.da) || !Number.isFinite(sfuma.a) || sfuma.a <= sfuma.da) return [];
+  if (ciclo < sfuma.da || ciclo >= sfuma.a) return [];
+  const n = Math.round((sfuma.a - sfuma.da) * 100) / 100;
+  if (sfuma.verso === 'entra') {
+    return [`.gain(line(0, 1).slow(${n}))`, ...(sfuma.filtro === 'lp' ? [`.lpf(line(150, 20000).slow(${n}))`] : [])];
+  }
+  return [`.gain(line(1, 0).slow(${n}))`, ...(sfuma.filtro === 'hp' ? [`.hpf(line(20, 6000).slow(${n}))`] : sfuma.filtro === 'lp' ? [`.lpf(line(20000, 150).slow(${n}))`] : [])];
+}
