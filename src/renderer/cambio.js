@@ -77,10 +77,10 @@ export function pianoCambio({ S0, durata = DURATA_PREDEFINITA, canali, tempo = n
       PASSI.slice(1).forEach((p, k) => aggiungi({ ciclo: S0 + L + (k + 1) * K, tipo: 'coda', ch, nome: temp, imposta: [undegrade(p)] }));
       if (vecchio) {
         PASSI.forEach((p, k) => aggiungi({ ciclo: S0 + L + k * K, tipo: 'coda', ch, nome: vecchio.nome, imposta: [degrade(p)] }));
-        aggiungi({ ciclo: G, tipo: 'togli', ch, nome: vecchio.nome });
+        if (vecchio.nome !== 'beat') aggiungi({ ciclo: G, tipo: 'togli', ch, nome: vecchio.nome }); // il beat vecchio lo sostituisce il beat nuovo (stesso nome)
       }
       aggiungi({ ciclo: G, tipo: 'togli', ch, nome: temp });
-      aggiungi({ ciclo: G, tipo: 'entra', ch, nome: nuovo.nome, di: 'beat', zero: S0 + L }); // il beat vero, con le sue scene: stesso suono, stessa fase
+      aggiungi({ ciclo: G, tipo: 'entra', ch, nome: 'beat', di: 'beat', zero: S0 + L }); // il beat vero, con le sue scene: stesso suono, stessa fase
     } else {
       // giro (BASS, PAD)
       const g = vecchio && nuovo ? giro(vecchio.codice, nuovo.codice) : null;

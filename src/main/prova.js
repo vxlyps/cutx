@@ -1065,6 +1065,13 @@ async function provaAttesa({ finestre, scrivi }) {
   const live = () => chiedi(finestre.live, 'globalThis.cutxStato?.()');
   await js(`cutxProva.fermaTutto()`);
   await aspetta(0.6);
+  // qualcosa che suona già: a live vuoto un lancio entra subito, e non c'è niente in attesa da cambiare
+  await js(`cutxProva.richiestaLive(${JSON.stringify({ tipo: 'entra', ch: 0, nome: 'base', codice: 's("sine*2").gain(.0001)', cicli: 1 })})`);
+  for (let i = 0; i < 40; i++) {
+    const st = await live();
+    if ((st?.livelli ?? []).some((l) => l.nome === 'base' && l.a === null && l.da <= st.ciclo)) break;
+    await aspetta(0.2);
+  }
   const A3 = 's("sine*4").freq(5000).gain(.0001)';
   const B3 = 's("sine*4").freq(5500).gain(.0001)';
   await js(`cutxProva.scriviCue(${JSON.stringify(A3)}); cutxProva.scegliEntraTra(8)`);
@@ -1073,19 +1080,19 @@ async function provaAttesa({ finestre, scrivi }) {
   await js('cutxProva.seguiModificheInAttesa()'); // la prima occhiata fissa il testo che aspetta
   const cicloGo = (await live())?.ciclo ?? 0;
   const prima = ((await live())?.livelli ?? []).filter((l) => l.a === null && l.da > cicloGo);
-  controlla('3b: la clip armata è in attesa di entrare', prima.length === 1 && /5000/.test(prima[0].codice ?? ''), JSON.stringify(prima.map((l) => [l.nome, l.da])));
+  controlla('3b: la clip armata è in attesa di entrare', prima.some((l) => /5000/.test(l.codice ?? '')), JSON.stringify(prima.map((l) => [l.nome, l.da])));
   await js(`cutxProva.scriviCue(${JSON.stringify(B3)})`);
   await js('cutxProva.seguiModificheInAttesa()');
   await aspetta(0.6);
   const ciclo = (await live())?.ciclo ?? 0;
   const dopo = ((await live())?.livelli ?? []).filter((l) => l.a === null && l.da > ciclo);
-  controlla('3b: modifico la clip armata: ne resta una sola in attesa, col testo nuovo, nello stesso momento', dopo.length === 1 && /5500/.test(dopo[0].codice ?? '') && dopo[0].da === prima[0]?.da, JSON.stringify(dopo.map((l) => [l.nome, l.da, (l.codice ?? '').slice(-25)])));
+  controlla('3b: modifico la clip armata: ne resta una sola in attesa, col testo nuovo, nello stesso momento', dopo.length === prima.length && dopo.some((l) => /5500/.test(l.codice ?? '')) && !dopo.some((l) => /5000/.test(l.codice ?? '')) && dopo.find((l) => /5500/.test(l.codice ?? ''))?.da === prima.find((l) => /5000/.test(l.codice ?? ''))?.da, JSON.stringify(dopo.map((l) => [l.nome, l.da, (l.codice ?? '').slice(-25)])));
   // un testo sbagliato non sostituisce quello che aspetta
   await js(`cutxProva.scriviCue('s("sine*4").freq(')`);
   await js('cutxProva.seguiModificheInAttesa()');
   await aspetta(0.6);
   const dopoErrore = ((await live())?.livelli ?? []).filter((l) => l.a === null); // in attesa o già entrata: conta che ci sia la versione di prima
-  controlla('3b: un testo sbagliato lascia in attesa la versione di prima', dopoErrore.length === 1 && /5500/.test(dopoErrore[0].codice ?? ''), JSON.stringify(dopoErrore.map((l) => [l.nome, l.da, (l.codice ?? '').slice(-25)])));
+  controlla('3b: un testo sbagliato lascia in attesa la versione di prima', dopoErrore.some((l) => /5500/.test(l.codice ?? '')) && !dopoErrore.some((l) => /5000/.test(l.codice ?? '')), JSON.stringify(dopoErrore.map((l) => [l.nome, l.da, (l.codice ?? '').slice(-25)])));
   await js(`cutxProva.scegliEntraTra(1); cutxProva.fermaTutto()`);
   return ok;
 }
@@ -1111,17 +1118,18 @@ async function provaCambio({ finestre, scrivi }) {
   };
   await js('cutxProva.fermaTutto()');
   await aspetta(0.5);
-  const A = '// @brano cambio a\n// @bpm 240\n// @sezione basso a · bass\nnote("<c2 g1>").s("sine").gain(.0001)\n// @sezione melo a · lead\nn("0 2 4").scale("C:minor").s("triangle").gain(.0001)\n';
-  const B = '// @brano cambio b\n// @bpm 240\n// @sezione basso b · bass\nnote("<f1 ab1>").s("sawtooth").gain(.0001)\n// @sezione melo b · lead\nn("5 7 9").scale("F:minor").s("square").gain(.0001)\n';
+  const A = '// @brano cambio a\n// @bpm 240\n// @clip basso a · bass\nnote("<c2 g1>").s("sine").gain(.0001)\n// @clip melo a · lead\nn("0 2 4").scale("C:minor").s("triangle").gain(.0001)\n';
+  const B = '// @brano cambio b\n// @bpm 240\nsetcpm(240/4)\n// @beat\n// @scena groove\ns("sine*4").gain(.0001)\n// @clip basso b · bass\nnote("<f1 ab1>").s("sawtooth").gain(.0001)\n// @clip melo b · lead\nn("5 7 9").scale("F:minor").s("square").gain(.0001)\n';
   await js(`cutxProva.cue.apriModello('cambio_a.cutx', ${JSON.stringify(A)}, 'attivo'); cutxProva.cue.cambiaModo('brano')`);
   await js(`cutxProva.valuta('live', 'setcpm(240/4)')`);
   await aspetta(0.5);
   const entra = (ch, nome, codice, provenienza) => js(`cutxProva.richiestaLive(${JSON.stringify({ tipo: 'entra', ch, nome, codice, provenienza, cicli: 1 })})`);
+  await entra(0, 'beat', 's("sine*2").gain(.0001)', 'cambio a ◆1');
   await entra(2, 'basso a', 'note("<c2 g1>").s("sine").gain(.0001)', 'cambio a §1');
   await entra(3, 'melo a', 'n("0 2 4").scale("C:minor").s("triangle").gain(.0001)', 'cambio a §2');
   await finche(async () => {
     const st = await live();
-    return (st?.livelli ?? []).filter((l) => l.a === null && l.da <= st.ciclo && /^(basso|melo) a$/.test(l.nome)).length === 2;
+    return (st?.livelli ?? []).filter((l) => l.a === null && l.da <= st.ciclo && /^(basso|melo) a$/.test(l.nome)).length === 2 && (st?.livelli ?? []).some((l) => l.nome === 'beat' && l.a === null && l.da <= st.ciclo);
   }, 30); // entrambi stanno davvero suonando
   // la canzone nuova sul CUE
   await js(`cutxProva.cue.apriModello('cambio_b.cutx', ${JSON.stringify(B)}, 'prossimo'); cutxProva.cue.cambiaLinguetta('prossimo')`);
@@ -1135,12 +1143,17 @@ async function provaCambio({ finestre, scrivi }) {
   // la melodia vecchia si sfoltisce
   const sfoltita = await finche(async () => (await attivi()).find((l) => l.nome === 'melo a' && (l.coda ?? []).some((t) => t.startsWith('.degradeBy'))), 25);
   controlla('mossa 1: la melodia vecchia si sfoltisce (.degradeBy)', !!sfoltita, JSON.stringify((await attivi()).map((l) => [l.nome, l.coda])));
+  // mossa 2: due batterie nello stesso canale
+  const due = await finche(async () => ((await attivi()).filter((l) => l.ch === 0).length >= 2 ? (await attivi()).filter((l) => l.ch === 0).map((l) => l.nome) : null), 40);
+  controlla('mossa 2: nella batteria suonano due livelli insieme (la vecchia e la nuova)', !!due, JSON.stringify(due));
   // alla fine: il basso e la melodia della canzone nuova suonano, i vecchi no
   const fine = await finche(async () => !(await js('cutxProva.cambio.stato()')), 60);
   controlla('il CAMBIO finisce da solo', !!fine);
   const dopo = await attivi();
   const nomi = dopo.map((l) => l.nome).sort();
   controlla('alla fine suonano le clip della canzone nuova e le vecchie sono andate', nomi.includes('basso b') && nomi.includes('melo b') && !nomi.includes('basso a') && !nomi.includes('melo a'), JSON.stringify(nomi));
+  const bt = dopo.filter((l) => l.ch === 0);
+  controlla('la batteria è il beat vero della canzone nuova, uno solo', bt.length === 1 && bt[0].nome === 'beat' && bt[0].beat?.base === 'cambio b' && !(bt[0].coda ?? []).some((t) => t.includes('degradeBy')), JSON.stringify(bt.map((l) => [l.nome, l.beat?.base, l.coda])));
   const melo = dopo.find((l) => l.nome === 'melo b');
   controlla('la melodia nuova ha perso la coda del CAMBIO (.undegradeBy)', !!melo && !(melo.coda ?? []).some((t) => t.includes('undegradeBy')), JSON.stringify(melo?.coda));
   await js('cutxProva.fermaTutto()');

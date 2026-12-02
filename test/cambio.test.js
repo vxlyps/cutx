@@ -38,8 +38,8 @@ test('le quattro mosse da 32 cicli (L = 8): tempi giusti', () => {
   assert.equal(a((x) => x.ch === 1 && x.tipo === 'coda-pulisci')[0].ciclo, 132);
   // batteria: la nuova (temporanea) entra a 108, ancorata a 108; il vecchio esce a 116 e al suo posto il beat vero (stessa fase)
   const dn = a((x) => x.ch === 0 && x.tipo === 'entra');
-  assert.deepEqual(dn.map((x) => [x.ciclo, x.nome, x.zero]), [[108, 'groove·cambio', 108], [116, 'groove', 108]]);
-  assert.deepEqual(a((x) => x.ch === 0 && x.tipo === 'togli').map((x) => [x.ciclo, x.nome]).sort(), [[116, 'beat'], [116, 'groove·cambio']]);
+  assert.deepEqual(dn.map((x) => [x.ciclo, x.nome, x.zero]), [[108, 'groove·cambio', 108], [116, 'beat', 108]]);
+  assert.deepEqual(a((x) => x.ch === 0 && x.tipo === 'togli').map((x) => [x.ciclo, x.nome]), [[116, 'groove·cambio']], 'il beat vecchio non esce: lo sostituisce il beat nuovo');
   // basso: giro a G (stesso nome), pelle a G+L con la clip nuova; il vecchio esce a G+L
   assert.deepEqual(a((x) => x.ch === 2 && x.tipo === 'entra').map((x) => [x.ciclo, x.nome, x.di, x.zero]), [[116, 'sub', 'giro', 116], [124, 'reese', 'nuovo', 116]]);
   assert.equal(a((x) => x.ch === 2 && x.tipo === 'entra')[0].codice, 'note("<f1 a1>").s("sine").lpf(300)');
