@@ -21,12 +21,13 @@ export class Griglia {
 
   // vista = StatoCanali.vista(); ciclo = il ciclo di adesso (per il conto alla rovescia)
   // `dove`: il numero della frase su cui entrerebbe adesso un lancio (lo dice chi conosce il tempo del live), o null.
-  aggiorna(vista, ciclo, dove = null, focus = null, effetti = []) {
+  aggiorna(vista, ciclo, dove = null, focus = null, effetti = [], cambio = null) {
     this.effetti = effetti;
+    this.cambio = cambio; // durante il CAMBIO ogni canale dice se arriva, resta o esce
     this.ciclo = ciclo;
     this.dove = dove;
     this.focus = focus;
-    const firma = JSON.stringify(vista.map((v) => [v.nome, v.tipi, v.alternative.map((a) => a.id), v.suona?.id, v.next?.id, v.attesa?.tipo, v.attesa?.alt?.id, v.azioneR, v.inCuffia, v.mute, v.vecchia, v.avvisi, v.luci, effetti[v.indice] ?? []]));
+    const firma = JSON.stringify(vista.map((v) => [v.nome, v.tipi, v.alternative.map((a) => a.id), v.suona?.id, v.next?.id, v.attesa?.tipo, v.attesa?.alt?.id, v.azioneR, v.inCuffia, v.mute, v.vecchia, v.avvisi, v.luci, effetti[v.indice] ?? [], cambio?.[v.indice] ?? '']));
     const trascino = this.el.contains(document.activeElement) && document.activeElement.type === 'range';
     if (firma !== this.firma && !trascino) {
       this.firma = firma; // se sto muovendo un fader il ridisegno aspetta: non gli tolgo il fader di mano
@@ -51,7 +52,8 @@ export class Griglia {
       r.tacca.hidden = !sganciato;
       r.tacca.style.bottom = `${v.fader.vero * 100}%`; // il fader è verticale: la tacca sale dal basso
       r.fader.title = sganciato ? 'fader non agganciato: portalo sulla tacca' : '';
-      r.conto.textContent = v.attesa ? `${v.attesa.tipo === 'go' ? 'entra' : 'esce'}${resta !== null ? ` tra ${resta}` : '…'}` : v.armato && this.dove !== null ? `→ ${this.dove}` : '';
+      const nelCambio = this.cambio?.[i];
+      r.conto.textContent = nelCambio && nelCambio !== 'vuoto' ? nelCambio : v.attesa ? `${v.attesa.tipo === 'go' ? 'entra' : 'esce'}${resta !== null ? ` tra ${resta}` : '…'}` : v.armato && this.dove !== null ? `→ ${this.dove}` : '';
     });
   }
 

@@ -18,6 +18,7 @@ import { iniziale as synthIniziale, pulisci as synthPulisci } from './synth-mode
 import { Serata } from './set-vista.js';
 import * as P from './passaggio.js';
 import * as T from './transizioni.js';
+import * as CAM from './cambio.js';
 import { moviola, midiPerRegistro } from './moviola.js';
 import { misuraLimiter, misuraMicroEntrata } from './limiter.js';
 import { Browser, esempiHelp } from './browser.js';
@@ -575,6 +576,147 @@ async function passaBrano(k = 0) {
   return { brano: nome, da: r.da };
 }
 
+// --- Il CAMBIO: dalla canzone che suona a quella sul CUE, in 16, 32 o 64 cicli, in quattro mosse (cambio.js) ---
+// PLAY tenuto 1 s (o il tasto «cambio» tenuto). Il piano è calcolato da cosa suona adesso e da cosa c'è nella canzone nuova; qui le azioni
+// vanno al motore un ciclo prima del loro momento (un solo ingresso in attesa per livello: i passi si mandano uno alla volta).
+let cambioDurata = CAM.DURATA_PREDEFINITA;
+let cambioInCorso = null; // { piano, fatte, brano, canali, msg, mossa, ... }
+let tieniCambio = new Set(); // canali «lascia com'è»
+
+// Il corpo di una clip della canzone nuova come entra nel CAMBIO: il tempo lo decide il CAMBIO, la coda scritta in fondo resta sua.
+function messaggioCambio(p) {
+  const pre = B.senzaTempo(p.codice.slice(0, p.inizio ?? 0));
+  const { codice, coda } = separaCoda(pre + p.codice.slice(p.inizio ?? 0));
+  return { codice, inizio: pre.length, coda, volume: p.volume, beat: p.beat, drum: p.drum };
+}
+
+function preparaCambio() {
+  const brano = cue.brano;
+  if (cue.modo !== 'brano' || !brano) return { errore: 'il CAMBIO va verso la canzone sul CUE: aprine una nel set o dalla libreria' };
+  if (cue.linguetta === 'attivo' && cue.slot.attivo === brano) return { errore: 'la canzone sul CUE è già quella che suona' };
+  if (cambioInCorso) return { errore: 'il CAMBIO è già in corso' };
+  const adesso = cicloAdesso();
+  const vivi = (ch) => livelliDelCH(ch).filter((l) => l.da <= adesso && !(l.sfuma?.verso === 'esce'));
+  const canali = [];
+  const msg = new Map();
+  for (let ch = 0; ch < canaliConfig.length; ch++) {
+    const tipi = canaliConfig[ch].tipi ?? [];
+    const alt = statoCanali.alternative(ch);
+    const scelta = statoCanali.scelta(ch);
+    const armata = scelta && scelta !== 'OUT' ? alt.find((a) => a.id === scelta) : null;
+    const nuovoAlt = armata ?? (ch === chDellaBeat(canaliConfig) ? alt.find((a) => a.nome === 'groove') ?? alt[0] : alt[0]) ?? null;
+    const livello = vivi(ch)[0] ?? null;
+    let nuovo = null;
+    if (nuovoAlt) {
+      const p = cue.pezzoAlt(nuovoAlt);
+      if (!p.errore && !SL.codiceVuoto(p.codice.slice(p.inizio ?? 0))) {
+        const m = messaggioCambio(p);
+        msg.set(`${ch}`, { ...m, nome: nuovoAlt.nome, provenienza: p.provenienza });
+        nuovo = { nome: nuovoAlt.nome, codice: m.codice.slice(m.inizio) };
+      }
+    }
+    canali.push({
+      ch,
+      tipi,
+      armato: !!armata,
+      tieni: tieniCambio.has(ch),
+      vecchio: livello ? { nome: livello.nome, codice: livello.codice.slice(livello.inizio ?? 0), volume: livello.volume, inizio: livello.inizio ?? 0, intero: livello.codice } : null,
+      nuovo,
+      giaDelBrano: !!livello && livello.provenienza?.startsWith(`${cue.nomeBrano} `),
+    });
+  }
+  if (!canali.some((c) => CAM.classeDi(c.tipi) && (c.vecchio || (c.nuovo && c.armato)))) return { errore: 'niente da cambiare: nel live non suona niente che il CAMBIO tocchi' };
+  const uno = mappa?.ancoraFrase ?? 0;
+  const prossimo = Math.ceil(adesso + 0.15 * (mappa?.cps ?? 0));
+  const S0 = confineGriglia(prossimo + 1, ENTRA_TRA_BASE, uno); // si parte dal primo «uno» da 4 con un ciclo di margine
+  const tempo = bpmSet() && B.bpmDelBrano(brano.modello) ? { da: bpmSet(), a: B.bpmDelBrano(brano.modello) } : null;
+  return { piano: CAM.pianoCambio({ S0, durata: cambioDurata, canali, tempo }), canali, msg, brano, S0 };
+}
+
+function avviaCambio() {
+  if (inTest) return;
+  if (!liveAcceso()) return void cue.avviso('il live non suona: non c\'è niente da cambiare');
+  const r = preparaCambio();
+  if (r.errore) return void cue.avviso(r.errore);
+  cambioInCorso = { ...r, fatte: new Set(), nome: cue.nomeBrano, mossa: -2, promosso: false, occupato: false, durata: cambioDurata };
+  moviola.scrivi('live', 'cambio', { brano: cue.nomeBrano, durata: cambioDurata, S0: r.S0 });
+  cue.avviso(`CAMBIO verso «${cue.nomeBrano}» · ${cambioDurata} battute · parte sull'uno ${numeroDiFrase(r.S0, mappa?.ancoraFrase ?? 0, preferenze.lunghezzaFrase)}`);
+  portaUscita?.postMessage({ tipo: 'brano', nome: cue.nomeBrano });
+}
+
+function fermaCambio(avviso = true) {
+  if (!cambioInCorso) return;
+  if (avviso) cue.avviso(`CAMBIO fermo a metà: resta quello che suona adesso (un nuovo CAMBIO riparte da lì)`);
+  cambioInCorso = null;
+}
+
+const livelloDelCambio = (ch, nome) => livelliLive.find((l) => chDelLivello(l) === ch && l.nome === nome && l.a === null) ?? null;
+
+async function eseguiAzioneCambio(c, a) {
+  if (a.tipo === 'coda') {
+    const l = livelloDelCambio(a.ch, a.nome);
+    if (l) live.manda({ tipo: 'coda', livello: l.id, imposta: a.imposta, origine: 'cambio' });
+  } else if (a.tipo === 'coda-pulisci') {
+    const l = livelloDelCambio(a.ch, a.nome);
+    if (l) live.manda({ tipo: 'coda', livello: l.id, pulisci: true, origine: 'cambio' });
+  } else if (a.tipo === 'togli') {
+    const l = livelloDelCambio(a.ch, a.nome);
+    if (l) live.manda({ tipo: 'togli', livello: l.id, dissolvenza: dissolvenza(0) });
+  } else if (a.tipo === 'tempo') {
+    live.manda({ tipo: 'tempo', bpm: a.bpm });
+  } else if (a.tipo === 'entra') {
+    const vecchio = c.canali[a.ch]?.vecchio;
+    let m;
+    if (a.di === 'giro') {
+      const pre = vecchio.intero.slice(0, vecchio.inizio);
+      m = { codice: pre + a.codice, inizio: pre.length, coda: undefined, provenienza: 'cambio', nome: a.nome };
+    } else {
+      const base = c.msg.get(`${a.ch}`);
+      if (!base) return;
+      m = { ...base, nome: a.nome, provenienza: base.provenienza, coda: [...(a.coda ?? base.coda ?? [])] };
+      if (a.di === 'beat') m.coda = base.coda ?? []; // il beat vero porta la sua coda: niente degradeBy ereditati
+      else m.volume = base.volume ?? vecchio?.volume;
+    }
+    const r = await live.richiesta({ tipo: 'entra', ch: a.ch, ...m, cicli: 1, alle: a.ciclo, zeroFisso: a.zero, unico: false });
+    if (r?.errore) cue.avviso(`CAMBIO: «${a.nome}» non entra (${r.errore})`);
+  }
+}
+
+async function tickCambio() {
+  const c = cambioInCorso;
+  if (!c || c.occupato || !live.viva || !mappa) return;
+  const ciclo = cicloAdesso();
+  const mossa = CAM.mossaA(c.piano, ciclo);
+  if (mossa !== c.mossa && mossa >= 0 && mossa < 4) {
+    c.mossa = mossa;
+    cue.avviso(`CAMBIO · ${CAM.MOSSE[mossa]} (${mossa + 1}/4) · «${c.nome}»`);
+  }
+  c.occupato = true;
+  try {
+    for (const [i, a] of c.piano.azioni.entries()) {
+      if (c.fatte.has(i)) continue;
+      const anticipo = a.tipo === 'entra' || a.tipo === 'togli' ? 1 : 0.06;
+      if (ciclo < a.ciclo - anticipo) continue;
+      c.fatte.add(i);
+      await eseguiAzioneCambio(c, a);
+    }
+    if (!c.promosso && ciclo >= c.piano.G) {
+      c.promosso = true;
+      if (!cue.slot.attivo || cue.nomeDi('attivo') !== c.nome) cue.promuovi();
+    }
+    if (ciclo >= c.piano.fine + 1) {
+      cue.avviso(`CAMBIO fatto: adesso suona «${c.nome}»`);
+      cambioInCorso = null;
+    }
+  } finally {
+    if (cambioInCorso) c.occupato = false;
+  }
+}
+setInterval(tickCambio, 100);
+
+// Cosa fa ogni canale durante il CAMBIO, per la griglia: arriva · resta · esce · vuoto
+const statoCambio = () => (cambioInCorso ? CAM.statoCanali(cambioInCorso.piano, cambioInCorso.canali) : null);
+
 // Il beat del prossimo brano suona: quel brano è adesso l'attivo e il successivo del set diventa il prossimo.
 function controllaPassaggio() {
   const ciclo = mappa ? cicloDi(mappa, performance.timeOrigin + performance.now()) : 0;
@@ -909,6 +1051,11 @@ function pulsanteTenuto(b, fa) {
   b.onpointerleave = lascia;
 }
 pulsanteTenuto($('passa-brano'), () => passaBrano());
+pulsanteTenuto($('cambio'), () => avviaCambio());
+$('cambio-durata').onclick = () => {
+  cambioDurata = CAM.DURATE[(CAM.DURATE.indexOf(cambioDurata) + 1) % CAM.DURATE.length];
+  $('cambio-durata').textContent = String(cambioDurata);
+};
 
 // Le scorciatoie valgono anche dentro l'editor: le prendo prima di lui.
 // ⌘↵: nel LIVE (jam o livello in modifica) applica al prossimo ciclo, nel CUE prova in cuffia.
@@ -1367,7 +1514,7 @@ function aggiornaCanali() {
   const vista = statoCanali.vista();
   // gli effetti di ogni canale, scritti come codice (la coda dei livelli che suonano lì, più il volume se non è al massimo)
   const effetti = vista.map((v) => livelliLive.filter((l) => l.a === null && chDelLivello(l) === v.indice).flatMap((l) => righeVisibili(l.coda, l.volume)));
-  griglia.aggiorna(vista, mappa ? cicloAdesso() : null, doveEntra(), canaleInMano(), effetti);
+  griglia.aggiorna(vista, mappa ? cicloAdesso() : null, doveEntra(), canaleInMano(), effetti, statoCambio());
   nano.mostra(vista, { cycle: entraTra !== ENTRA_TRA_BASE, rec: !!synth.rec, stop: paracaduteAperto });
   cue.mostraVolumiCh(vista);
   cue.segnaNext(new Set(vista.filter((v) => v.armato && v.next).map((v) => v.next.id)), new Set(vista.filter((v) => v.suona).map((v) => v.suona.id)));
@@ -2385,6 +2532,7 @@ navigator.mediaDevices.addEventListener('devicechange', aggiornaElenchi);
 globalThis.cutxProva = {
   premiRCanale: (ch) => premiRCanale(ch),
   seguiModificheInAttesa: () => seguiModificheInAttesa(),
+  cambio: { piano: () => preparaCambio(), avvia: () => avviaCambio(), stato: () => cambioInCorso && { mossa: cambioInCorso.mossa, fatte: cambioInCorso.fatte.size, tot: cambioInCorso.piano.azioni.length }, imposta: (d) => (cambioDurata = d) },
   stopNano: () => stopNano(),
   richiestaLive: (m) => live.richiesta(m),
   canaliFader: (ch, v) => eseguiCanali([...statoCanali.fader(ch, 1), ...statoCanali.fader(ch, v)]), // come il fader del nano: prima in cima (si aggancia), poi dove dico
@@ -2681,6 +2829,7 @@ const nano = new Nano({
   cuffiaSu: (ch) => eseguiCanali(statoCanali.rilasciaS(ch, 'nano')),
   mute: (ch) => eseguiCanali(statoCanali.mute(ch)),
   goAll: () => eseguiCanali(statoCanali.goAll()),
+  cambio: () => avviaCambio(), // PLAY tenuto 1 s
   track: async (verso) => {
     // il PROSSIMO ha modifiche non salvate: la prima volta avviso e non apro; ripremuto entro 2 s apre (le butta)
     const g = guardiaTrack(!!cue.slot.prossimo?.sporco, trackAvvisatoA, performance.now());
@@ -2698,7 +2847,7 @@ const nano = new Nano({
     scegliEntraTra(n, true);
     mostraGrande(it.nano.entraTra.replace('{n}', n));
   },
-  stop: () => stopNano(),
+  stop: () => (cambioInCorso ? fermaCambio() : stopNano()), // STOP congela il CAMBIO
   tieniStop: () => lanciaParacadute(),
   stopCarica: (on, ms) => {
     const e = $('paracadute');

@@ -76,7 +76,7 @@ async function primoPiano(finestre) {
 }
 
 const PARTI_PILA = new Set(['card-togli', 'compatte', 'cue-vista', 'striscia', 'controller', 'cue-controller', 'synth', 'clip-visibili', 'beat', 'colpi', 'passaggio', 'set', 'linguette', 'proj', 'sfoglia', 'onda', 'drum']);
-export async function prova({ finestre, cartellaLog, parti = ['robustezza', 'brani', 'entrata', 'livelli', 'attesa', 'browser', 'impostazioni', 'ableton', 'neon', 'tempo', 'solidita', 'uscita', 'moviola', 'serata'] }) {
+export async function prova({ finestre, cartellaLog, parti = ['robustezza', 'brani', 'entrata', 'livelli', 'attesa', 'cambio', 'browser', 'impostazioni', 'ableton', 'neon', 'tempo', 'solidita', 'uscita', 'moviola', 'serata'] }) {
   const righe = [];
   // --silenzioso: a schermo solo i fallimenti e il conteggio finale (il file di log ha tutto)
   const silenzioso = process.argv.includes('--silenzioso');
@@ -211,6 +211,7 @@ export async function prova({ finestre, cartellaLog, parti = ['robustezza', 'bra
   if (parti.includes('brani')) ok = (await sicura('brani', provaBrani)) && ok;
   if (parti.includes('entrata')) ok = (await sicura('entrata', provaEntrata)) && ok;
   if (parti.includes('livelli')) ok = (await sicura('livelli', provaLivelli)) && ok;
+  if (parti.includes('cambio')) ok = (await sicura('cambio', provaCambio)) && ok;
   if (parti.includes('attesa')) ok = (await sicura('attesa', provaAttesa)) && ok;
   if (parti.includes('browser')) ok = (await sicura('browser', provaBrowser)) && ok;
   if (parti.includes('impostazioni')) ok = (await sicura('impostazioni', provaImpostazioni)) && ok;
@@ -1086,6 +1087,63 @@ async function provaAttesa({ finestre, scrivi }) {
   const dopoErrore = ((await live())?.livelli ?? []).filter((l) => l.a === null); // in attesa o già entrata: conta che ci sia la versione di prima
   controlla('3b: un testo sbagliato lascia in attesa la versione di prima', dopoErrore.length === 1 && /5500/.test(dopoErrore[0].codice ?? ''), JSON.stringify(dopoErrore.map((l) => [l.nome, l.da, (l.codice ?? '').slice(-25)])));
   await js(`cutxProva.scegliEntraTra(1); cutxProva.fermaTutto()`);
+  return ok;
+}
+
+// --- il CAMBIO a specchio, nell'app vera: due canzoni, 16 battute a 240 bpm ---
+
+async function provaCambio({ finestre, scrivi }) {
+  let ok = true;
+  const controlla = (nome, vero, dettagli = '') => {
+    scrivi(`${vero ? 'OK   ' : 'FALLITO'} ${nome}${!vero && dettagli ? ` · ${dettagli}` : ''}`);
+    ok &&= !!vero;
+  };
+  const js = (codice) => chiedi(finestre.controllo, codice);
+  const live = () => chiedi(finestre.live, 'globalThis.cutxStato?.()');
+  const attivi = async () => ((await live())?.livelli ?? []).filter((l) => l.a === null);
+  const finche = async (fn, s = 20) => {
+    for (let i = 0; i < s * 5; i++) {
+      const r = await fn();
+      if (r) return r;
+      await aspetta(0.2);
+    }
+    return null;
+  };
+  await js('cutxProva.fermaTutto()');
+  await aspetta(0.5);
+  const A = '// @brano cambio a\n// @bpm 240\n// @sezione basso a · bass\nnote("<c2 g1>").s("sine").gain(.0001)\n// @sezione melo a · lead\nn("0 2 4").scale("C:minor").s("triangle").gain(.0001)\n';
+  const B = '// @brano cambio b\n// @bpm 240\n// @sezione basso b · bass\nnote("<f1 ab1>").s("sawtooth").gain(.0001)\n// @sezione melo b · lead\nn("5 7 9").scale("F:minor").s("square").gain(.0001)\n';
+  await js(`cutxProva.cue.apriModello('cambio_a.cutx', ${JSON.stringify(A)}, 'attivo'); cutxProva.cue.cambiaModo('brano')`);
+  await js(`cutxProva.valuta('live', 'setcpm(240/4)')`);
+  await aspetta(0.5);
+  const entra = (ch, nome, codice, provenienza) => js(`cutxProva.richiestaLive(${JSON.stringify({ tipo: 'entra', ch, nome, codice, provenienza, cicli: 1 })})`);
+  await entra(2, 'basso a', 'note("<c2 g1>").s("sine").gain(.0001)', 'cambio a §1');
+  await entra(3, 'melo a', 'n("0 2 4").scale("C:minor").s("triangle").gain(.0001)', 'cambio a §2');
+  await finche(async () => {
+    const st = await live();
+    return (st?.livelli ?? []).filter((l) => l.a === null && l.da <= st.ciclo && /^(basso|melo) a$/.test(l.nome)).length === 2;
+  }, 30); // entrambi stanno davvero suonando
+  // la canzone nuova sul CUE
+  await js(`cutxProva.cue.apriModello('cambio_b.cutx', ${JSON.stringify(B)}, 'prossimo'); cutxProva.cue.cambiaLinguetta('prossimo')`);
+  await aspetta(0.8);
+  await js('cutxProva.cambio.imposta(16)');
+  const piano = await js('(() => { const r = cutxProva.cambio.piano(); return r.errore ? { errore: r.errore } : { n: r.piano.azioni.length, G: r.piano.G, S0: r.S0, tipi: [...new Set(r.piano.azioni.map((a) => a.tipo))], canali: r.canali.map((c) => [c.ch, c.vecchio?.nome, c.nuovo?.nome, c.giaDelBrano, c.tipi.join()]) }; })()');
+  controlla('CAMBIO: il piano si calcola (melodia che esce e che entra, giro del basso)', piano?.n >= 8 && !piano?.errore, JSON.stringify(piano));
+  await js('cutxProva.cambio.avvia()');
+  const parte = await finche(async () => (await js('cutxProva.cambio.stato()')), 5);
+  controlla('CAMBIO: parte', !!parte);
+  // la melodia vecchia si sfoltisce
+  const sfoltita = await finche(async () => (await attivi()).find((l) => l.nome === 'melo a' && (l.coda ?? []).some((t) => t.startsWith('.degradeBy'))), 25);
+  controlla('mossa 1: la melodia vecchia si sfoltisce (.degradeBy)', !!sfoltita, JSON.stringify((await attivi()).map((l) => [l.nome, l.coda])));
+  // alla fine: il basso e la melodia della canzone nuova suonano, i vecchi no
+  const fine = await finche(async () => !(await js('cutxProva.cambio.stato()')), 60);
+  controlla('il CAMBIO finisce da solo', !!fine);
+  const dopo = await attivi();
+  const nomi = dopo.map((l) => l.nome).sort();
+  controlla('alla fine suonano le clip della canzone nuova e le vecchie sono andate', nomi.includes('basso b') && nomi.includes('melo b') && !nomi.includes('basso a') && !nomi.includes('melo a'), JSON.stringify(nomi));
+  const melo = dopo.find((l) => l.nome === 'melo b');
+  controlla('la melodia nuova ha perso la coda del CAMBIO (.undegradeBy)', !!melo && !(melo.coda ?? []).some((t) => t.includes('undegradeBy')), JSON.stringify(melo?.coda));
+  await js('cutxProva.fermaTutto()');
   return ok;
 }
 

@@ -562,7 +562,7 @@ const vuotoAdesso = () => liveVuoto(livelli, rip.prossimoConfine());
 const confineLancio = (cicli) => (vuotoAdesso() ? rip.prossimoConfine() : confineTra(cicli));
 
 // `daFisso`: il ciclo d'arrivo deciso da chi manda un gruppo (PLAY): vale per tutti allo stesso modo.
-function applicaEntra({ codice, nome, provenienza, ch = null, drum, cicli = 1, scritto = false, volume, dissolvenza, coda, inizio, subito = false, griglia = 0, beat = null, alle = null, rampa = null, transizione = null, unico = false, inFrase = false, fase, poi = null, auto = false }, c, daFisso = null) {
+function applicaEntra({ codice, nome, provenienza, ch = null, drum, cicli = 1, scritto = false, volume, dissolvenza, coda, inizio, subito = false, griglia = 0, beat = null, alle = null, rampa = null, transizione = null, unico = false, inFrase = false, fase, poi = null, auto = false, zeroFisso = null }, c, daFisso = null) {
   // subito (il riser del fader): entra dal primo punto non ancora programmato, senza aspettare il confine del ciclo
   // (con una griglia — i colpi — entra sul primo punto della griglia)
   const vuoto = !subito && vuotoAdesso(); // va chiesto prima di toccare i livelli: un rimpiazzo li farebbe sembrare usciti
@@ -580,7 +580,8 @@ function applicaEntra({ codice, nome, provenienza, ch = null, drum, cicli = 1, s
     pubblicaMappa();
   }
   // da dove comincia il suo giro. Va calcolato PRIMA del ciclo che segue: lì cambiano le uscite e chi aveva fatto posto (ancora.js).
-  l.zero = subito ? 0 : Number.isFinite(fase) ? zeroDaFase(fase, ancoraFrase) : zeroDi(l, livelli, da, { inFrase, uno: ancoraFrase });
+  // zeroFisso: il CAMBIO ancora le parti nuove a un ciclo preciso (il suo «uno»), non al punto d'ingresso
+  l.zero = Number.isFinite(zeroFisso) ? zeroFisso : subito ? 0 : Number.isFinite(fase) ? zeroDaFase(fase, ancoraFrase) : zeroDi(l, livelli, da, { inFrase, uno: ancoraFrase });
   l.pattern = ancora(l.base, l.zero);
   const d = dissolvenzaDi(dissolvenza);
   const scambi = [];

@@ -122,7 +122,21 @@ export class Nano {
     else if (m.tipo === 'manopola') a.manopola(m.ch, m.pos);
     else if (m.tipo === 'out') (m.giu ? a.cuffia(m.ch) : a.cuffiaSu?.(m.ch)); // S: tenuto = cuffia, rilasciato = smette
     else if (m.tipo === 'mute' && m.giu) a.mute(m.ch);
-    else if (m.tipo === 'goAll' && m.giu) a.goAll();
+    else if (m.tipo === 'goAll') {
+      // PLAY: un tocco lancia l'armato (al rilascio); tenuto 1 s fa il CAMBIO verso la canzone sul CUE, e il rilascio non fa altro
+      if (m.giu) {
+        clearTimeout(this.timerPlay);
+        this.timerPlay = a.cambio ? setTimeout(() => ((this.timerPlay = null), a.cambio()), OUT_TENUTO_MS) : null;
+        this.playGiu = true;
+      } else if (this.playGiu) {
+        this.playGiu = false;
+        if (this.timerPlay || !a.cambio) {
+          clearTimeout(this.timerPlay);
+          this.timerPlay = null;
+          a.goAll();
+        }
+      }
+    }
     else if (m.tipo === 'trackSu' && m.giu) a.track?.(-1);
     else if (m.tipo === 'trackGiu' && m.giu) a.track?.(1);
     else if (m.tipo === 'set' && m.giu) a.set?.();
