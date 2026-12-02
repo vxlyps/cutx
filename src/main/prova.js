@@ -332,6 +332,14 @@ export async function foto({ finestre, file: fotoFile }) {
   await writeFile(fotoFile.replace(/\.png$/, '-suono.png'), (await finestre.controllo.webContents.capturePage()).toPNG());
   await chiedi(finestre.controllo, `document.getElementById('browser-linguetta').click()`);
   await aspetta(0.3);
+  // la batteria nelle sue due viste (passi, pad)
+  await chiedi(finestre.controllo, `document.getElementById('vista-synth-btn').click(); [...document.querySelectorAll('.synth button')].find((b) => b.textContent.trim().toLowerCase() === 'drum')?.click()`);
+  await aspetta(0.6);
+  for (const vista of ['passi', 'pad']) {
+    await chiedi(finestre.controllo, `document.querySelector('.drum-vista-tasto')?.textContent.includes('${vista}') || document.querySelector('.drum-vista-tasto')?.click()`);
+    await aspetta(0.4);
+    await writeFile(fotoFile.replace(/\.png$/, `-drum-${vista}.png`), (await finestre.controllo.webContents.capturePage()).toPNG());
+  }
   console.log(`[foto] ${fotoFile}`);
   // Il browser: la guida con una funzione aperta
   await chiedi(finestre.controllo, `cutxProva.browser.helpAperti.add('lpf()'); cutxProva.browser.vai('help')`);

@@ -121,6 +121,17 @@ export class VistaDrum {
 
     this.grigliaEl = crea('div', 'drum-griglia');
     this.grigliaEl.dataset.aiuto = 'drum-griglia';
+    // due viste: «passi» (tutte le righe, passi grossi) e «pad» (pad stile MPC in alto, i passi solo della riga scelta)
+    this.padEl = crea('div', 'drum-pad');
+    this.vista = 'passi';
+    try {
+      this.vista = localStorage.getItem('cutx-drum-vista') === 'pad' ? 'pad' : 'passi';
+    } catch {
+      /* niente memoria */
+    }
+    this.vistaEl = crea('button', 'key piccolo drum-vista-tasto', '');
+    this.vistaEl.title = 'vista della batteria: passi / pad';
+    this.vistaEl.onclick = () => this.cambiaVista(this.vista === 'pad' ? 'passi' : 'pad');
     this.collega();
     this.aggiungiEl = crea('select', 'drum-select drum-aggiungi');
     this.aggiungiEl.setAttribute('aria-label', T.nuovaRiga);
@@ -132,7 +143,7 @@ export class VistaDrum {
       this.passo(() => this.imponi(aggiungiRiga(this.stato, v)));
     };
     const sinistra = crea('div', 'drum-sinistra');
-    sinistra.append(schede, this.grigliaEl, this.aggiungiEl); // le schede stanno in cima alla colonna sinistra, come nel synth
+    sinistra.append(schede, this.vistaEl, this.padEl, this.grigliaEl, this.aggiungiEl); // le schede stanno in cima alla colonna sinistra, come nel synth
 
     const lato = crea('aside', 'drum-lato');
     lato.append(crea('h2', 'lbl', T.codice));
@@ -449,10 +460,11 @@ export class VistaDrum {
 
   mettiTestina(colonna) {
     if (colonna === this.colonna) return;
-    for (const riga of this.celle) {
+    this.celle.forEach((riga, r) => {
       riga?.[this.colonna]?.classList.remove('ora');
       riga?.[colonna]?.classList.add('ora');
-    }
+      this.pad?.[r]?.classList.toggle('batte', !!riga?.[colonna]?.classList.contains('acceso'));
+    });
     this.colonna = colonna;
   }
 
@@ -489,6 +501,46 @@ export class VistaDrum {
 
   segnaRigaScelta() {
     [...this.grigliaEl.querySelectorAll('.drum-riga')].forEach((el, i) => el.classList.toggle('scelta', i === this.rigaScelta));
+    [...this.padEl.children].forEach((el) => el.classList.toggle('scelto', Number(el.dataset.r) === this.rigaScelta));
+  }
+
+  cambiaVista(v) {
+    this.vista = v;
+    try {
+      localStorage.setItem('cutx-drum-vista', v);
+    } catch {
+      /* idem */
+    }
+    this.mostraVista();
+  }
+
+  mostraVista() {
+    const pad = this.vista === 'pad';
+    this.grigliaEl.classList.toggle('vista-pad', pad);
+    this.padEl.hidden = !pad;
+    this.vistaEl.textContent = pad ? 'vista: pad' : 'vista: passi';
+    if (pad && !this.stato.righe[this.rigaScelta]) this.rigaScelta = Math.max(0, this.stato.righe.findIndex((r) => r.tipo === 'griglia'));
+    this.segnaRigaScelta();
+  }
+
+  // I pad: uno per riga a griglia. Un tocco = colpo in cuffia con quel suono (e la riga diventa quella scelta); si accendono quando la riga batte.
+  disegnaPad() {
+    this.pad = [];
+    const els = [];
+    this.stato.righe.forEach((riga, r) => {
+      if (riga.tipo !== 'griglia') return;
+      const b = crea('button', 'drum-pad-tasto');
+      b.dataset.r = String(r);
+      b.append(crea('span', 'drum-pad-nome', riga.suono), ...(TASTI_RIGHE[r] ? [crea('span', 'drum-pad-lettera', LETTERA(TASTI_RIGHE[r]))] : []));
+      b.onpointerdown = () => {
+        this.rigaScelta = r;
+        this.segnaRigaScelta();
+        this.colpo(r, VEL_DI_SERIE);
+      };
+      this.pad[r] = b;
+      els.push(b);
+    });
+    this.padEl.replaceChildren(...els);
   }
 
   suonoControllo(r, verso) {
@@ -613,6 +665,7 @@ export class VistaDrum {
     const acceso = vel > 0;
     el.classList.toggle('acceso', acceso);
     el.firstChild.style.height = acceso ? `${Math.round(vel * 100)}%` : '0%';
+    el.style.setProperty('--vel', acceso ? String(Math.max(0.25, vel)) : '0');
     el.title = acceso ? `${vel.toFixed(2)} · ${T.titoloPasso}` : T.titoloPasso;
   }
 
@@ -661,9 +714,10 @@ export class VistaDrum {
       el.append(capo, passi);
       return el;
     });
+    this.disegnaPad();
     if (!righe.length) righe.push(crea('p', 'drum-vuoto', T.msg.vuota));
     this.grigliaEl.replaceChildren(...righe);
-    this.segnaRigaScelta();
+    this.mostraVista();
     // le opzioni del menu «+ suono»
     this.aggiungiEl.replaceChildren(new Option(T.nuovaRiga, ''), ...this.opzioniSuoni());
     this.aggiungiEl.value = '';

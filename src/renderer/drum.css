@@ -165,3 +165,24 @@
   text-align: center;
   flex-shrink: 0;
 }
+
+/* --- le due viste della batteria --- */
+.drum-vista-tasto { align-self: flex-start; }
+
+/* PASSI: tutte le righe, passi grossi e squadrati; la forza si legge dall'intensità del bianco (il verde resta del live) */
+.drum-griglia:not(.vista-pad) .drum-passo { height: auto; aspect-ratio: 1; min-height: 34px; max-height: 64px; border-radius: 2px; }
+.drum-griglia:not(.vista-pad) .drum-passo i { height: 100% !important; opacity: var(--vel, 0); }
+.drum-griglia:not(.vista-pad) .drum-passo.quarto { box-shadow: inset 0 -3px 0 var(--bordo); }
+
+/* PAD: pad stile MPC in alto, sotto i passi solo della riga scelta */
+.drum-pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 560px; }
+.drum-pad[hidden] { display: none; }
+.drum-pad-tasto { position: relative; aspect-ratio: 1.3; min-height: 64px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 2px; padding: 8px 10px; background: var(--pannello); border: 1px solid var(--bordo); border-radius: 4px; color: var(--testo); font-family: var(--stencil); font-size: 15px; cursor: pointer; text-align: left; overflow: hidden; }
+.drum-pad-tasto:hover { border-color: var(--testo); }
+.drum-pad-tasto.scelto { border-color: var(--testo); box-shadow: inset 0 0 0 1px var(--testo); }
+.drum-pad-tasto.batte { background: var(--testo); color: var(--fondo); }
+.drum-pad-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drum-pad-lettera { position: absolute; right: 8px; top: 6px; font: 10px var(--mono, monospace); color: var(--spento); }
+.drum-pad-tasto.batte .drum-pad-lettera { color: var(--fondo); }
+.drum-griglia.vista-pad .drum-riga:not(.scelta):not(.testo) { display: none; }
+.drum-griglia.vista-pad .drum-passo { height: 72px; border-radius: 2px; }
