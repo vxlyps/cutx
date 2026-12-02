@@ -2343,6 +2343,7 @@ navigator.mediaDevices.addEventListener('devicechange', aggiornaElenchi);
 
 // Per la prova automatica di robustezza (npm run prova) e le foto della postazione.
 globalThis.cutxProva = {
+  premiRCanale: (ch) => premiRCanale(ch),
   stopNano: () => stopNano(),
   richiestaLive: (m) => live.richiesta(m),
   canaliFader: (ch, v) => eseguiCanali([...statoCanali.fader(ch, 1), ...statoCanali.fader(ch, v)]), // come il fader del nano: prima in cima (si aggancia), poi dove dico
@@ -2604,10 +2605,15 @@ const controllerMidi = new Controller({
   faderScegli: (effetto) => window.cutx.salvaPreferenze({ controller: { ...preferenze.controller, fader: effetto } }),
 });
 const paginaController = new PaginaController(controllerMidi);
+// R del CH8: se NEW ha del testo e non c'è una clip armata da mandare, R8 manda NEW (entra al prossimo ciclo, in fase). Altrimenti R fa il suo.
+async function premiRCanale(ch) {
+  if (ch === chDelTipo(canaliConfig, '') && ['', 'LIVE'].includes(statoCanali.azioneR(ch)) && (await pila.mandaNew())) return;
+  eseguiCanali(statoCanali.premiR(ch));
+}
 griglia = new Griglia($('canali-griglia'), {
   inMano: (ch) => mettiInMano(ch),
   scegli: (ch, k) => scegliCanale(ch, () => statoCanali.scegliAlt(ch, k)),
-  premiR: (ch) => eseguiCanali(statoCanali.premiR(ch)),
+  premiR: (ch) => premiRCanale(ch),
   tieniR: (ch) => eseguiCanali(statoCanali.tieniR(ch)),
   cuffia: (ch) => eseguiCanali(statoCanali.premiS(ch, 'schermo')),
   cuffiaSu: (ch) => eseguiCanali(statoCanali.rilasciaS(ch, 'schermo')),
@@ -2628,7 +2634,7 @@ let nanoVisto = false; // il nano è stato collegato in questa sessione: resta c
 const nano = new Nano({
   fader: (ch, v) => eseguiCanali(statoCanali.fader(ch, v)), // agganciato solo quando passa dal valore vero
   manopola: (ch, pos) => scegliCanale(ch, () => statoCanali.scegli(ch, pos)),
-  premiR: (ch) => eseguiCanali(statoCanali.premiR(ch)),
+  premiR: (ch) => premiRCanale(ch),
   tieniR: (ch) => eseguiCanali(statoCanali.tieniR(ch)),
   cuffia: (ch) => eseguiCanali(statoCanali.premiS(ch, 'nano')),
   cuffiaSu: (ch) => eseguiCanali(statoCanali.rilasciaS(ch, 'nano')),

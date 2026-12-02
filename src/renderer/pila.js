@@ -74,7 +74,7 @@ export class Pila {
 
   creaJam(contenitore) {
     const testa = el('div', 'card-testa');
-    testa.append(el('span', 'nome nome-jam', '+ jam'), el('span', 'lbl', 'scrivi qui per improvvisare · ⌘↵ applica al prossimo ciclo'));
+    testa.append(el('span', 'nome nome-jam', 'NEW'), el('span', 'lbl', 'CH8 · scrivi da zero · R8 o ⌘↵ entra al prossimo ciclo'));
     const corpo = el('div', 'editor editor-carta');
     const errore = el('p', 'errore');
     contenitore.append(testa, corpo, errore);
@@ -133,7 +133,7 @@ export class Pila {
       if (!ora) this.chiudiModifica(nome);
       else if (m.carta.livello.id !== ora.id) this.chiudiModifica(nome);
     }
-    if (!this.livelli.length) this.contenitore.append(el('div', 'vuoto', 'niente live · scegli una clip nel CUE e premi go live ⇧⌘↵, o scrivi nel jam'));
+    if (!this.livelli.length) this.contenitore.append(el('div', 'vuoto', 'niente live · scegli una clip nel CUE e premi go live ⇧⌘↵, o scrivi in NEW'));
   }
 
   // ⌘Z su una modifica live: la versione di prima va nell'editor del livello, non applicata. La applica chi suona.
@@ -384,6 +384,15 @@ export class Pila {
     if (this.jam.editor.haFuoco()) return { tipo: 'jam' };
     for (const [nome, m] of this.modifiche) if (m.editor.haFuoco()) return { tipo: 'livello', nome };
     return null;
+  }
+
+  // R8: il testo di NEW entra al prossimo ciclo, senza bisogno del fuoco. Vuoto → false (R8 fa quel che faceva).
+  async mandaNew() {
+    const testo = this.jam.editor.codice;
+    if (!testo.trim()) return false;
+    const errore = await this.azioni.applica(null, testo);
+    this.jam.errore.textContent = errore ?? '';
+    return true;
   }
 
   // ⌘↵ nel LIVE: il jam o il livello in modifica entrano al prossimo ciclo, già scritti.

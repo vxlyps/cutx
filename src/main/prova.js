@@ -1176,6 +1176,21 @@ async function provaLivelli({ finestre, scrivi }) {
   controlla('il jam entra al prossimo ciclo con ⌘↵', jam?.provenienza === 'jam' && jam?.scritto === true, JSON.stringify(jam));
   await premi('Escape');
 
+  // NEW in CH8: R8 manda il testo scritto (senza ⌘↵ e senza fuoco); un testo sbagliato non entra e il live resta com'era
+  await js(`(() => { cutxProva.pila.jam.editor.codice = 's("sine*8").freq(7000).gain(.0001)'; })()`);
+  await finche(async () => (await js('cutxProva.statoCanali().canali[7].attesa')) === null, 10); // il jam di prima deve aver finito di entrare
+  await js('cutxProva.premiRCanale(7)');
+  const newR8 = await finche(async () => {
+    const c = (await live())?.ciclo ?? -Infinity;
+    return (await attivi()).find((l) => l.nome === 'jam' && /sine\*8/.test(l.codice ?? '') && l.da <= c);
+  }, 10);
+  controlla('NEW: R8 manda il testo scritto in CH8 al prossimo ciclo', !!newR8, JSON.stringify(newR8 && { codice: newR8.codice, a: newR8.a, da: newR8.da }));
+  await js(`(() => { cutxProva.pila.jam.editor.codice = 's("sine*8").freq('; })()`);
+  await js('cutxProva.premiRCanale(7)');
+  await aspetta(1);
+  const dopoErrore = (await attivi()).filter((l) => l.nome === 'jam').map((l) => l.codice ?? '');
+  controlla('NEW: un testo sbagliato non entra e il live continua', dopoErrore.some((c) => /sine\*8/.test(c)) && !dopoErrore.some((c) => /freq\(\s*$/.test(c)) && !!(await js(`document.querySelector('#jam .errore').textContent`)), JSON.stringify([dopoErrore, await js(`document.querySelector('#jam .errore').textContent`), (await live())?.livelli?.map((l) => [l.nome, l.a, l.da, (l.codice ?? '').slice(-30)])]));
+
   // il paracadute: ⌘P due volte di fila
   const prima = (await attivi()).map((l) => l.nome).sort();
   wc().sendInputEvent({ type: 'keyDown', keyCode: 'P', modifiers: ['meta'] });

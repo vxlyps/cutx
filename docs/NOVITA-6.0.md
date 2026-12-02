@@ -50,3 +50,6 @@ Volume basso (20%). La pagina da stampare con le mappe dei controller è `docs/C
 | 8 | PULISCI TUTTO | toglie tutti gli effetti (⌘Z li rimette) |
 
 Il vecchio `colpi.cutx` viene riordinato da solo; la copia di prima è `colpi.cutx.prima-tappa2`.
+
+## NEW (tappa 3a)
+In fondo al LIVE il vecchio «+ jam» si chiama **NEW** e sta in CH8. Ci scrivi da zero; **R8** (o ⌘↵) lo fa entrare al prossimo ciclo, in fase con la frase da 4. Un errore non entra: avviso rosso e il live continua. R8 manda NEW solo se non hai armato una clip nel CH8 e non c'è un'attesa in corso (in quel caso R8 annulla, come sempre).
