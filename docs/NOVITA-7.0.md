@@ -1,8 +1,17 @@
-# CUTX 0.6.0-beta.1 «CUTX_06 · CANALI»: il LIVE a canali, il nano e l'X-Touch MANI
+# CUTX 7.0.1 «V7»: la postazione nuova, il CAMBIO, il proiettore vero, la cimice a livelli (dentro: il LIVE a canali, il nano e l'X-Touch MANI)
 
 Volume basso (20%). La pagina da stampare con le mappe dei controller è `docs/CANALI.md`.
 
-## Cosa è nuovo
+## La V7 in breve
+1. **Postazione nuova.** Il pannello di sinistra si chiude in una linguetta (modo «suono»: il mixer è grande) o si apre (modo «compongo»: il mixer diventa una striscia). Sopra a destra «▾ mixer» alterna. Il codice dei livelli sta sopra, gli 8 canali sotto, ognuno una colonna con nome, cosa suona, NEXT, GO/OUT, CUE, M e il **volume come barra sul bordo destro** (piena = 100%). Canale che suona = contorno verde; canale in mano = contorno bianco. Gli **effetti** del canale sono scritti nella colonna. Via i numeri dalle clip e le frasi di spiegazione. Le foto di confronto: `npm run libretto`.
+2. **NEW** (CH8): il vecchio «jam». Scrivi da zero, **R8** o ⌘↵ lo fa entrare al ciclo dopo. Un errore non entra.
+3. **Clip armata modificabile** (3b): se cambi a mano il testo di una clip già armata ma non ancora entrata, entra la versione nuova nello stesso momento; un testo sbagliato lascia quella di prima.
+4. **Proiettore vero** (3c–3e): il codice preparato compare «a tempo» (pezzetti sui sedicesimi, senza cursore, finisce sul battere); il cursore resta per ciò che scrivi tu. La dissolvenza si legge come una riga (`.gain(line(0, 1).slow(4))`) solo mentre dura. Le righe che non cambiano il suono (`.gain(1)`, `.room(0)`…) non si mostrano.
+5. **Il CAMBIO** (tappa 4): da una canzone all'altra in 16, 32 o 64 battute, in quattro mosse (sfoltisci, battito, giro, pelle). **PLAY tenuto 1 s** (o il tasto «cambio» tenuto, durata col tasto accanto) verso la canzone sul CUE. Ogni canale dice «arriva», «resta» o «esce». **STOP** (o un nuovo CAMBIO) lo ferma. Tempo: fino all'8% di differenza rampa, oltre salto sull'uno nuovo. CH8 non si tocca. **Da ascoltare** con canzoni vere.
+6. **Cimice a livelli** (tappa 6): livello 1–5 deciso da te con **⌥⌘←** e **⌥⌘→** (⏪ ⏩); niente cresce da solo; i dispetti sono accesi di serie e agiscono anche sull'apertura. **HACK in quattro passi**: morsi, brandelli, zampette, nero. Nel silenzio del finale si sentono le **zampette** (rumore sparso a volume basso). I dispetti dell'HACK distruggono e abbassano meno il volume.
+7. **Apertura:** il testo fantasma si spegne anche dalle impostazioni (sezione «apertura»).
+
+## Il resto, già nella beta 0.6
 1. **8 canali fissi** nel LIVE: CH1 THUMP (drum e beat), CH2 PURR (keys, arp), CH3 GROWL (bass), CH4 HOWL (lead), CH5 FUR (pad), CH6 CLAW (perc), CH7 HISS (fx), CH8 STRAY (stray, scratch, jam, kit: qui le clip si impilano). «CH2 PURR» è scritto ovunque. La mappa è una sola per tutti i PROJ (`canali.json` nello stash). I nomi si cambiano dalle impostazioni, a live fermo.
 2. **Il nano (korg nanoKONTROL2) è la regia**: la manopola sceglie cosa entra (NEXT, a sinistra OUT), **R** lo manda, **PLAY** manda tutto quello che è armato sullo stesso ciclo, **STOP** annulla tutto ciò che non è ancora successo (attese e scelte armate); **STOP tenuto 1,5 s = paracadute** (il gatto si riempie). **S tenuto** = cuffia sul NEXT. **M** = muto. **Fader** = volume del canale. TRACK ◀ ▶ = brano prima/dopo nel PROSSIMO (se ha modifiche non salvate avvisa: ripremi entro 2 s). SET = linguetta del CUE. MARKER = scena del beat. CYCLE = «entra tra» 1→2→4→8. REC = REC del SYNTH.
 3. **Un volume solo per canale**: fader del nano, slider della griglia e slider della card sono la stessa cosa (con «CHn» sotto lo slider). La cuffia suona clip × canale e segue il fader; M non la zittisce.

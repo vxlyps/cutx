@@ -3893,3 +3893,8 @@ input[type='checkbox'] {
 .ch-effetti { margin: 4px 0 0; font-size: 10px; line-height: 1.3; color: var(--testo); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ch-effetti[hidden] { display: none; }
 .mixer-stretto .ch-effetti { display: none; }
+.mixer-stretto .ch-riga { padding: 6px 16px 6px 6px; }
+.mixer-stretto .ch-nome { font-size: 11px; white-space: normal; line-height: 1.05; overflow: visible; }
+.mixer-stretto .ch-suona { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* via i numeri dalle clip (②③…): erano l'ordine nel file, non c'entrano con le manopole del nano */
+#livelli .card.livello .manopola-n { display: none; }
