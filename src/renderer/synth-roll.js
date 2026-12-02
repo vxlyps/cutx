@@ -12,7 +12,7 @@ import {
 
 const T = it.synth.note;
 const TASTI_W = 52; // la colonna dei tasti a sinistra
-const RIGA_H = 11;
+const RIGA_H = 14; // note più ciccione (erano 11)
 const OTTAVE_VISTE = 3;
 const RIGHE = OTTAVE_VISTE * 12;
 const LARGHEZZA_MIN = 12;

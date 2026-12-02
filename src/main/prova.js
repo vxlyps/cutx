@@ -4270,7 +4270,7 @@ async function provaSynth({ finestre, scrivi }) {
     }
     await clic('.drum-schede .key:nth-child(1)');
     await aspetta(0.4);
-    finestre.controllo.setContentSize(misuraOriginale[0], misuraOriginale[1]);
+    finestre.controllo.setContentSize(misuraOriginale[0], Math.max(misuraOriginale[1], 1100)); // il pianoroll è più alto: la striscia della velocity deve restare dentro la finestra
     await aspetta(0.4);
     await js(`cutxProva.synth.cambia('forma', 'square')`);
     await aspetta(0.5);
