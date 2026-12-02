@@ -292,6 +292,7 @@ export class Impostazioni {
       }),
     );
     const gruppo = (id, voci) => $(id).replaceChildren(...voci.map((v) => rigaInterruttore(v, p[v.chiave] !== false, (x) => this.dati.salvaPreferenze({ [v.chiave]: x }))));
+    gruppo('imp-apertura', it.impostazioni.apertura);
     gruppo('imp-help', it.impostazioni.help);
     this.disegnaTesti();
     this.disegnaScrittura();

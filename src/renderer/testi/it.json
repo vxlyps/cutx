@@ -413,6 +413,13 @@
         "testo": "spento: la finestra del pubblico si apre solo col tasto «uscita» in alto o con ⌃⌘F, sul secondo schermo se c'è"
       }
     ],
+    "apertura": [
+      {
+        "chiave": "aperturaFantasma",
+        "nome": "testo fantasma",
+        "testo": "nell'apertura: un testo grigio dietro quello che scrivi, per esercitarti (Tab lo completa). Non arriva mai al proiettore"
+      }
+    ],
     "help": [
       {
         "chiave": "striscia",
