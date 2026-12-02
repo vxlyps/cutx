@@ -495,10 +495,10 @@ async function provaBrani({ finestre, scrivi }) {
   const modificato = await leggi(file);
   controlla('in modalità brano ⌘S salva le modifiche delle card', modificato === salvato + '\n// aggiunta', JSON.stringify(modificato));
 
-  // una clip senza tipo non entra live: do a «melodia» il suo canale (HOWL) dal menu della card, poi dalla card al live
+  // una clip senza tipo non entra live: do a «melodia» il suo canale (LEAD) dal menu della card, poi dalla card al live
   await js(`cutxProva.cue.carte.find((c) => c.i === 1).tastoCh.click()`);
   await aspetta(0.2);
-  await js(`[...document.querySelectorAll('.menu-ch button')].find((b) => b.textContent.includes('HOWL'))?.click()`);
+  await js(`[...document.querySelectorAll('.menu-ch button')].find((b) => b.textContent.includes('LEAD'))?.click()`);
   await aspetta(0.5);
   // dalla card al live, col nome della sezione
   await premi('Return', 'meta', 'shift');
@@ -795,8 +795,8 @@ async function provaEntrata({ finestre, scrivi }) {
   controlla('go live su clip senza tipo: non entra, si apre UN menu', (await live()).livelli.length === prima7 && (await menu7()) === 1, JSON.stringify([(await live()).livelli.length, await menu7()]));
   await aspetta(1.3);
   controlla('e resta uno (non si riapre da solo)', (await menu7()) === 1, String(await menu7()));
-  const esito7 = await scegliVoce('PURR · keys');
-  controlla('la voce di PURR c\'è', esito7 !== 'nessuna voce', await js(`JSON.stringify([...document.querySelectorAll('.menu-ch button')].map((b) => b.textContent))`));
+  const esito7 = await scegliVoce('KEYS · keys');
+  controlla('la voce di KEYS c\'è', esito7 !== 'nessuna voce', await js(`JSON.stringify([...document.querySelectorAll('.menu-ch button')].map((b) => b.textContent))`));
   await aspetta(0.5);
   const r7 = (await live()).livelli.find((l) => l.nome === 'melo');
   controlla('scelto il CH: scrive il tipo e la clip entra nel CH2 (senza R)', (await tipi7()).startsWith('["keys"') && r7 && r7.ch === 1, JSON.stringify([await tipi7(), r7 && [r7.nome, r7.ch]]));
@@ -806,7 +806,7 @@ async function provaEntrata({ finestre, scrivi }) {
   await js(`cutxProva.cue.carte.find((c) => c.i === 1).tastoCh.click()`);
   await aspetta(0.2);
   controlla('«CHn ▾» apre il menu', (await menu7()) === 1);
-  await scegliVoce('GROWL');
+  await scegliVoce('BASS');
   await aspetta(0.5);
   controlla('dal tasto: scrive il tipo (bass) e non suona né arma niente', (await tipi7()).includes('"bass"') && (await live()).livelli.length === n7, JSON.stringify([await tipi7(), (await live()).livelli.length]));
   // USA I SUGGERITI: «bass uno» e «arp due» sono senza tipo (le altre due ce l'hanno già dopo i passi sopra)
@@ -909,23 +909,23 @@ async function provaSerata({ finestre, scrivi }) {
     await aspetta(2);
     await js(`cutxProva.scegliEntraTra(1)`);
 
-    // 1. TRACK su A → manopola THUMP su una scena, R → entra
+    // 1. TRACK su A → manopola DRUM su una scena, R → entra
     controlla('TRACK porta il brano A nel PROSSIMO', await apriPrimo('serata_a.cutx'), String(await prossimo()));
-    controlla('THUMP vede le scene del beat di A', (await alt(0)) === '["intro a","drop a"]', await alt(0));
+    controlla('DRUM vede le scene del beat di A', (await alt(0)) === '["intro a","drop a"]', await alt(0));
     await scegli(0, 2); // la scena «drop»
     const c0 = (await live()).ciclo;
     await R(0);
-    controlla('R su THUMP: il beat entra (CH1)', await js(`!!cutxProva.statoCanali().canali[0].attesa`) || (await attivi()).some((l) => l.ch === 0));
+    controlla('R su DRUM: il beat entra (CH1)', await js(`!!cutxProva.statoCanali().canali[0].attesa`) || (await attivi()).some((l) => l.ch === 0));
     await dopoCiclo(c0 + 2);
     const beatA = (await attivi()).find((l) => l.ch === 0);
     controlla('il beat di A suona nel CH1', !!beatA, JSON.stringify((await attivi()).map((l) => [l.nome, l.ch])));
 
-    // 2. GROWL e PURR armati, PLAY → stesso ciclo
-    controlla('GROWL ha le due clip bass nell\'ordine del file', (await alt(2)) === '["basso a","basso ab"]', await alt(2));
+    // 2. BASS e KEYS armati, PLAY → stesso ciclo
+    controlla('BASS ha le due clip bass nell\'ordine del file', (await alt(2)) === '["basso a","basso ab"]', await alt(2));
     await scegli(2, 1);
     await scegli(1, 1);
     const armati = await js(`JSON.stringify([2, 1].map((c) => cutxProva.statoCanali().armato(c)))`);
-    controlla('guardare non arma, la manopola sì: GROWL e PURR sono armati', armati === '[true,true]', armati);
+    controlla('guardare non arma, la manopola sì: BASS e KEYS sono armati', armati === '[true,true]', armati);
     const prima2 = (await attivi()).length;
     await tocca(PLAY);
     await aspetta(0.8);
@@ -983,12 +983,12 @@ async function provaSerata({ finestre, scrivi }) {
     const nuovoGrowl = (await attivi()).find((l) => l.ch === 2);
     controlla('cambio clip in CH3: la clip nuova eredita la riga dello SWEEP', nuovoGrowl && nuovoGrowl.nome !== growl?.nome && nuovoGrowl.coda?.some((r) => /^\.lpf\(/.test(r)), JSON.stringify(nuovoGrowl && [nuovoGrowl.nome, nuovoGrowl.coda]));
 
-    // 6. TRACK su B: THUMP su B, GROWL su B, PURR su OUT, CYCLE a 4, PLAY → tutto sullo stesso ciclo, rampa del tempo
+    // 6. TRACK su B: DRUM su B, BASS su B, KEYS su OUT, CYCLE a 4, PLAY → tutto sullo stesso ciclo, rampa del tempo
     controlla('TRACK porta B nel PROSSIMO', await apriPrimo('serata_b.cutx'), String(await prossimo()));
     const t0 = await tempoSet();
     await scegli(0, 1); // intro di B
     await scegli(2, 1); // basso b
-    await manopola(1, 0); // PURR su OUT
+    await manopola(1, 0); // KEYS su OUT
     const giroCycle = [];
     for (let k = 0; k < 4; k++) {
       await tocca(CYCLE);
@@ -1013,7 +1013,7 @@ async function provaSerata({ finestre, scrivi }) {
     await dopoCiclo(cp + 6, 60);
     const conB = await attivi();
     controlla('PLAY (entra tra 4): il beat di B e il basso di B entrano sullo stesso ciclo', (() => { const a = conB.find((l) => /serata b/.test(l.provenienza ?? '') && l.ch === 0); const b = conB.find((l) => /serata b/.test(l.provenienza ?? '') && l.ch === 2); return a && b && a.da === b.da; })(), JSON.stringify(conB.map((l) => [l.nome, l.ch, l.da, l.a])));
-    controlla('PURR è uscito (OUT)', !conB.some((l) => l.ch === 1), JSON.stringify(conB.map((l) => [l.nome, l.ch])));
+    controlla('KEYS è uscito (OUT)', !conB.some((l) => l.ch === 1), JSON.stringify(conB.map((l) => [l.nome, l.ch])));
     const finoAl = Date.now() + 40000;
     while (Math.abs((await live()).cps - 174 / 240) > 0.003 && Date.now() < finoAl) await aspetta(0.5);
     controlla('il tempo è arrivato a quello di B (174 bpm), con la rampa', Math.abs((await live()).cps - 174 / 240) <= 0.003, JSON.stringify([(await live()).cps, 174 / 240, (await tempoSet()).cambi.length]));
@@ -5368,7 +5368,7 @@ async function provaSynth({ finestre, scrivi }) {
   await aspetta(0.6);
   const bottoni = await js(`JSON.stringify([...document.querySelectorAll('#carte .card.sezione')].map((c) => [...c.querySelectorAll('.card-testa button')].some((b) => b.textContent.trim() === 'synth' && !b.hidden)))`);
   controlla('«synth» c\'è su ogni card con del codice, anche su quella scritta a mano', bottoni === '[false,true,true,true]', bottoni);
-  controlla('le clip sono raggruppate per tipo con i loro titoli (CH1 THUMP, CH3 GROWL)', (await js(`[...document.querySelectorAll('#carte .gruppo-clip')].map((e) => e.textContent).join('|')`)) === 'CH1 THUMP|CH3 GROWL', await js(`[...document.querySelectorAll('#carte .gruppo-clip')].map((e) => e.textContent).join('|')`));
+  controlla('le clip sono raggruppate per tipo con i loro titoli (CH1 DRUM, CH3 BASS)', (await js(`[...document.querySelectorAll('#carte .gruppo-clip')].map((e) => e.textContent).join('|')`)) === 'CH1 DRUM|CH3 BASS', await js(`[...document.querySelectorAll('#carte .gruppo-clip')].map((e) => e.textContent).join('|')`));
   controlla('lo scorrimento del controller segue i gruppi (come i canali: la batteria (CH1), poi le bass (CH3))', (await js(`cutxProva.cue.sezioniNav().join('|')`)) === 'drum|bass test|bass test 2', String(await js(`cutxProva.cue.sezioniNav().join('|')`)));
   await js(`cutxProva.synth.cambia('cutoff', 3000)`);
   await js(`[...document.querySelectorAll('#carte .card.sezione')].find((c) => /^\\d+ bass test$/.test(c.querySelector('.nome-sezione')?.textContent ?? '')).querySelector('.card-testa button:not([hidden])') && [...[...document.querySelectorAll('#carte .card.sezione')].find((c) => /^\\d+ bass test$/.test(c.querySelector('.nome-sezione')?.textContent ?? '')).querySelectorAll('.card-testa button')].find((b) => b.textContent.trim() === 'synth' && !b.hidden).click()`);
@@ -6468,9 +6468,9 @@ async function provaBeat({ finestre, scrivi }) {
   await js(`cutxProva.cue.scegliScena(0)`);
   const rigaScena0 = () => js(`cutxProva.cue.brano.modello.beat.scene[0].riga`);
   const rigaPrima = await rigaScena0();
-  controlla('la card del beat ha lo slider di THUMP, con la scritta «CH1» sotto', (await trascina('#carte .beat-card .card-testa .volume', 0.5)) && (await js(`document.querySelector('#carte .beat-card .card-testa .volume-ch-nome')?.textContent`)) === 'CH1');
+  controlla('la card del beat ha lo slider di DRUM, con la scritta «CH1» sotto', (await trascina('#carte .beat-card .card-testa .volume', 0.5)) && (await js(`document.querySelector('#carte .beat-card .card-testa .volume-ch-nome')?.textContent`)) === 'CH1');
   const mixer0 = JSON.parse(await js(`JSON.stringify(cutxProva.canaliMixer())`))[0];
-  controlla('lo slider muove il volume di THUMP (CH1)', Math.abs(mixer0.pos - 0.5) < 0.03, JSON.stringify(mixer0));
+  controlla('lo slider muove il volume di DRUM (CH1)', Math.abs(mixer0.pos - 0.5) < 0.03, JSON.stringify(mixer0));
   controlla('e non scrive niente nel file (la riga della scena è com\'era)', (await rigaScena0()) === rigaPrima, await rigaScena0());
   await aspetta(0.6);
   controlla('lo slider della card segue il fader (stesso valore della griglia)', Math.abs(parseFloat(await js(`document.querySelector('#carte .beat-card .card-testa .volume > div')?.style.width ?? '0'`)) / 100 - 0.5) < 0.03);

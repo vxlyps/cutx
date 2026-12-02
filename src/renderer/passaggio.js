@@ -41,7 +41,7 @@ export function testoPassaggio({ nome, bpmAttuale, bpmNuovo, occupato, ritmiche 
   return `passando a «${nome}» il tempo salta (${da}, ${per})${avviso}`;
 }
 
-// Cosa mandare al motore quando il BEAT di un altro brano entra su un live che suona (passaggio fatto dai CANALI: THUMP con R o con PLAY).
+// Cosa mandare al motore quando il BEAT di un altro brano entra su un live che suona (passaggio fatto dai CANALI: DRUM con R o con PLAY).
 // Il tempo lo decide decidiTempo come in passaBrano (rampa o salto); il beat vecchio esce col filtro della transizione, e `tieni` (tutti gli altri
 // livelli) non esce da solo. `transizione` è già scelta ({ tipo, cicli }). Ritorna { tempo, rampa | null, togliTempo, dissolvenza, transizione }:
 // con la rampa il brano nuovo non entra col suo setcpm (ci arriva la rampa), con il salto sì.

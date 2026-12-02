@@ -42,7 +42,6 @@ export class Griglia {
       const r = this.righe[i];
       if (!r) return;
       r.riga.classList.toggle('in-mano', this.focus === i);
-      r.tagFocus.hidden = this.focus !== i;
       const resta = v.attesa?.da !== undefined && this.ciclo !== null ? Math.max(0, Math.ceil(v.attesa.da - this.ciclo)) : null;
       if (document.activeElement !== r.fader) (r.fader.value = String(v.fader.valore), r.fader.style.setProperty('--p', `${v.fader.valore * 100}%`)); // lo slider segue la mano (o il valore vero, se non c'è un fader fisico)
       // il fader fisico non è agganciato: i suoi messaggi non contano; la tacca dice dove portarlo (il valore vero)
@@ -67,9 +66,8 @@ export class Griglia {
         riga.classList.toggle('suona', !!v.suona);
         riga.classList.toggle('vecchia', v.vecchia);
         const testa = crea('div', 'ch-testa');
-        const tagFocus = crea('span', 'lbl ch-focus', 'FOCUS');
-        tagFocus.hidden = true;
-        testa.append(crea('span', 'ch-nome', `${v.indice + 1} ${v.nome}`), crea('span', 'lbl ch-n', v.tipi.join(' · ')), tagFocus);
+        const tipi = v.tipi.join(' · ');
+        testa.append(crea('span', 'ch-nome', `${v.indice + 1} ${v.nome}`), ...(tipi.toLowerCase() === String(v.nome).toLowerCase() ? [] : [crea('span', 'lbl ch-n', tipi)]));
         testa.title = 'clic: il canale va in FOCUS (le manopole dell\'X-Touch lavorano su di lui)';
         testa.onclick = () => this.azioni.inMano?.(v.indice);
         const ora = crea('div', 'ch-ora');
@@ -143,7 +141,7 @@ export class Griglia {
         const mezzo = crea('div', 'ch-mezzo');
         mezzo.append(ora, alt, mezzoEff);
         riga.append(testa, mezzo, cassetta, tasti);
-        this.righe[v.indice] = { conto, fader, tacca, riga, tagFocus };
+        this.righe[v.indice] = { conto, fader, tacca, riga };
         return riga;
       }),
     );

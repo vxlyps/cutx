@@ -356,7 +356,7 @@ function nomeLiberoNuovo() {
   }
 }
 
-// In che CH entra un pezzo: quello deciso da chi lo manda (la griglia), il beat in THUMP, altrimenti quello del suo tipo (senza tipo: FREE).
+// In che CH entra un pezzo: quello deciso da chi lo manda (la griglia), il beat in DRUM, altrimenti quello del suo tipo (senza tipo: FREE).
 const chDelPezzo = (p) => p.ch ?? (p.beat ? chDellaBeat(canaliConfig) : chDelTipo(canaliConfig, p.tipo ?? ''));
 
 // X-TOUCH MANI: le righe che le manopole hanno messo a un CH sono del CH. Una clip che entra nel CH le eredita (stessa chiave: vince la manopola).
@@ -2243,7 +2243,7 @@ const pila = new Pila($('livelli'), $('jam'), {
     const prima = livello ? livelloVivo(livello.id)?.codice : null;
     const r = await live.richiesta({
       tipo: 'entra',
-      ch: livello ? chDelLivello(livello) : chDelTipo(canaliConfig, ''), // modificare un livello lo tiene nel suo CH (senza ch: STRAY, come nella pila); una jam nuova va in FREE
+      ch: livello ? chDelLivello(livello) : chDelTipo(canaliConfig, ''), // modificare un livello lo tiene nel suo CH (senza ch: FREE, come nella pila); una jam nuova va in FREE
       codice,
       ...(coda.length ? { coda } : {}),
       nome: livello?.nome ?? 'jam',
@@ -2760,7 +2760,7 @@ const controllerMidi = new Controller({
   maniAttiva: () => nanoVisto && vista !== 'synth',
   maniLivelli: (ch) => pila.attivi().filter((l) => chDelLivello(l) === ch),
   maniNome: (ch) => `CH${ch + 1} ${canaliConfig[ch]?.nome ?? ''}`.trim(),
-  maniFocus: (ch) => (aggiornaCanali(), mostraGrande(`FOCUS · CH${ch + 1} ${canaliConfig[ch]?.nome ?? ''}`.trim())),
+  maniFocus: () => aggiornaCanali(),
   maniRiga: (ch, chiave, riga) => maniRiga(ch, chiave, riga),
   maniGlobale: (chiave, riga) => globaleDelController(chiave, riga),
   master: (volume) => {

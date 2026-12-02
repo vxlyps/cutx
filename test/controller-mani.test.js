@@ -33,7 +33,7 @@ function prova({ livelliDelCH = {}, maniAttiva = true } = {}) {
     inCuffia: () => false,
     maniAttiva: () => attiva.si,
     maniLivelli: (ch) => livelliDelCH[ch] ?? [],
-    maniNome: (ch) => `CH${ch + 1} ${['THUMP', 'PURR', 'GROWL', 'HOWL', 'FUR', 'CLAW', 'HISS', 'STRAY'][ch]}`,
+    maniNome: (ch) => `CH${ch + 1} ${['DRUM', 'KEYS', 'BASS', 'LEAD', 'PAD', 'PERC', 'FX', 'FREE'][ch]}`,
     maniFocus: (ch) => log.push(['focus', ch]),
     maniRiga: (ch, chiave, riga) => log.push(['maniRiga', ch, chiave, riga]),
     maniGlobale: (chiave, riga) => log.push(['globale', chiave, riga]),
@@ -158,7 +158,7 @@ test('CH in focus vuoto: le manopole non fanno niente e lo schermo dice «CHn vu
   assert.ok(log.some((x) => x[0] === 'riga' && x[1] === 'CH5 vuoto'), JSON.stringify(log));
 });
 
-test('STRAY (CH8): la riga va su tutti i livelli del CH8', () => {
+test('FREE (CH8): la riga va su tutti i livelli del CH8', () => {
   const { c, log, avanza } = prova({ livelliDelCH: { 7: [L(10, 'scratch'), L(11, 'jam')] } });
   c.riceve(tasto(c, 8));
   c.riceve(giro(4, 4)); // riverbero
@@ -245,7 +245,7 @@ test('SWEEP a destra su una clip .hpf(120): non scrive mai un hpf sotto 120', ()
   assert.ok(v.every((x) => x >= 120), `mai sotto 120: ${v}`);
 });
 
-test('STRAY: ogni livello del CH8 ha il suo filtro come limite', () => {
+test('FREE: ogni livello del CH8 ha il suo filtro come limite', () => {
   const { c, log, avanza } = prova({ livelliDelCH: { 7: [L(10, 'scratch', [], 's("a").lpf(500)'), L(11, 'jam', [], 's("b")')] } });
   c.riceve(tasto(c, 8));
   for (let i = 0; i < 12; i++) { c.riceve(giro(1, -1)); avanza(100); }

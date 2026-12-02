@@ -119,7 +119,7 @@ test('GO / annulla / niente in NEXT / stessa clip', () => {
   assert.equal(s.luceGo(5), 'spenta');
   const v = s.go(5);
   assert.equal(v[0].tipo, 'avviso');
-  assert.match(v[0].testo, /niente in NEXT per CH6 CLAW/);
+  assert.match(v[0].testo, /niente in NEXT per CH6 PERC/);
 });
 
 test('OUT: annulla se ripremuto; tenuto 1 s esce subito; su una CH vuota niente', () => {
@@ -153,14 +153,14 @@ test('GO ALL: entra solo quello che è ARMATO (scelto e diverso da ciò che suon
   const s = new StatoCanali();
   s.impostaBrano(brano1);
   s.scegliAlt(2, 1);
-  s.go(2); s.scattato(2); // GROWL suona «sub»: non è armato
-  s.scegliAlt(0, 2); // THUMP: scena «drop»... armato
-  s.scegliAlt(1, 1); // PURR: armato
+  s.go(2); s.scattato(2); // BASS suona «sub»: non è armato
+  s.scegliAlt(0, 2); // DRUM: scena «drop»... armato
+  s.scegliAlt(1, 1); // KEYS: armato
   s.scegliAlt(3, 1);
-  s.go(3); // HOWL già in attesa
+  s.go(3); // LEAD già in attesa
   const e = s.goAll();
   assert.deepEqual(e.filter((x) => x.tipo === 'go').map((x) => x.ch), [0, 1]);
-  assert.equal(s.canali[3].attesa.tipo, 'go', 'HOWL non annullata');
+  assert.equal(s.canali[3].attesa.tipo, 'go', 'LEAD non annullata');
   assert.ok(!e.some((x) => x.ch === 2 || x.ch === 7), 'i CH non armati non partono');
   assert.equal(s.luceGo(5), 'spenta');
   assert.equal(s.luceGo(0), 'veloce'); // ora aspetta
@@ -269,7 +269,7 @@ test('vista: tutto quello che serve allo schermo', () => {
   s.impostaBrano(brano1);
   const v = s.vista();
   assert.equal(v.length, 8);
-  assert.equal(v[0].nome, 'THUMP');
+  assert.equal(v[0].nome, 'DRUM');
   assert.equal(v[7].free, true);
   assert.equal(v[0].alternative.length, 3);
   assert.equal(v[0].next, null, 'CH vuoto, nessuna scelta');
@@ -286,11 +286,11 @@ import { leggiCanali, ordineCue, canaliPredefiniti as predef } from '../src/rend
 test('il CUE segue l\'ordine dei CH: drum e perc nel loro gruppo, senza tipo in FREE', () => {
   const clip = [{ info: {} }, { info: { perc: true } }, { info: { bass: true } }, { info: { drum: true } }, { info: { arp: true } }, { info: { keys: true } }];
   const g = gruppiClip(clip, ordineCue(predef()));
-  assert.deepEqual(g.map((x) => [x.categoria, x.indici]), [['', [0]], ['THUMP', [3]], ['PURR', [4, 5]], ['GROWL', [2]], ['CLAW', [1]]]);
+  assert.deepEqual(g.map((x) => [x.categoria, x.indici]), [['', [0]], ['DRUM', [3]], ['KEYS', [4, 5]], ['BASS', [2]], ['PERC', [1]]]);
   assert.equal(g[0].daAssegnare, true, 'la clip senza tipo sta nel gruppo «da assegnare», in cima');
   assert.deepEqual(ordineClip(clip, ordineCue(predef())), [0, 3, 4, 5, 2, 1]);
   const conStray = gruppiClip([{ info: { stray: true } }, { info: {} }], ordineCue(predef()));
-  assert.deepEqual(conStray.map((x) => [x.categoria, x.indici]), [['', [1]], ['STRAY', [0]]], 'stray va nel CH8, senza tipo no');
+  assert.deepEqual(conStray.map((x) => [x.categoria, x.indici]), [['', [1]], ['FREE', [0]]], 'stray va nel CH8, senza tipo no');
 });
 
 test('una clip senza tipo non è in nessun CH (nemmeno nel CH8); col tipo stray sì', () => {
@@ -299,7 +299,7 @@ test('una clip senza tipo non è in nessun CH (nemmeno nel CH8); col tipo stray 
   for (let ch = 0; ch < 8; ch++) assert.ok(!alternative(b, brano, ch).some((a) => a.nome === 'a'), `«a» non è nel CH${ch + 1}`);
   assert.deepEqual(nomi(alternative(b, brano, 7)), ['b']);
   assert.deepEqual(nomi(alternative(b, brano, 3)), ['c']);
-  // un canali.json vecchio (STRAY senza tipi) manda `stray` nel CH8 lo stesso
+  // un canali.json vecchio (FREE senza tipi) manda `stray` nel CH8 lo stesso
   const vecchio = canaliPredefiniti();
   vecchio[7].tipi = [];
   assert.deepEqual(nomi(alternative(vecchio, brano, 7)), ['b']);
@@ -309,15 +309,15 @@ test('CH vuoto senza scelta: R dice cosa fare, col numero', () => {
   const s = new StatoCanali();
   s.impostaBrano(brano1);
   const e = s.premiR(1);
-  assert.equal(e[0].testo, 'CH2 PURR: gira la manopola per scegliere');
+  assert.equal(e[0].testo, 'CH2 KEYS: gira la manopola per scegliere');
 });
 
 test('cambia l\'ordine dei CH, cambia il CUE; un tipo senza CH va in FREE', () => {
   const c = predef();
-  [c[1], c[2]] = [c[2], c[1]]; // GROWL prima di PURR
+  [c[1], c[2]] = [c[2], c[1]]; // BASS prima di KEYS
   c[4].tipi = []; // il pad non ha più un CH
   const clip = [{ info: { pad: true } }, { info: { keys: true } }, { info: { bass: true } }];
-  assert.deepEqual(gruppiClip(clip, ordineCue(c)).map((x) => [x.categoria, x.indici]), [['GROWL', [2]], ['PURR', [1]], ['STRAY', [0]]]);
+  assert.deepEqual(gruppiClip(clip, ordineCue(c)).map((x) => [x.categoria, x.indici]), [['BASS', [2]], ['KEYS', [1]], ['FREE', [0]]]);
 });
 
 test('canali.json: manca → predefiniti; sbagliato → predefiniti con l\'errore; buono → suoi', () => {
@@ -418,7 +418,7 @@ test('R esegue NEXT: GO se è una clip che non suona, OUT se è OUT, ANNULLA se 
   s.scegliAlt(bass, 0);
   assert.equal(s.azioneR(bass), '', 'OUT su un CH vuoto: niente da fare');
   assert.equal(s.premiR(bass)[0].tipo, 'avviso');
-  assert.equal(s.premiR(5)[0].tipo, 'avviso'); // CLAW: niente nel brano
+  assert.equal(s.premiR(5)[0].tipo, 'avviso'); // PERC: niente nel brano
 });
 
 test('S tenuto: cuffia sul NEXT finché lo tieni, rilasciato smette; la manopola la segue; un altro CH la sostituisce', () => {
@@ -535,19 +535,19 @@ test('bug 3: guardare non arma (nessuna scelta senza gesto); il tasto NEXT di un
 test('GO ALL: OUT compresi, anche su una scena del beat; i CH senza scelta non si muovono', () => {
   const s = new StatoCanali();
   s.impostaBrano(brano1);
-  s.scegliAlt(2, 1); s.go(2); s.scattato(2); // GROWL suona
-  s.scegliAlt(3, 1); s.go(3); s.scattato(3); // HOWL suona
-  s.scegliAlt(2, 0); // GROWL: OUT
-  s.scegliAlt(0, 1); // THUMP: la scena «intro» del beat
-  s.scegliAlt(1, 1); // PURR: «stab»
+  s.scegliAlt(2, 1); s.go(2); s.scattato(2); // BASS suona
+  s.scegliAlt(3, 1); s.go(3); s.scattato(3); // LEAD suona
+  s.scegliAlt(2, 0); // BASS: OUT
+  s.scegliAlt(0, 1); // DRUM: la scena «intro» del beat
+  s.scegliAlt(1, 1); // KEYS: «stab»
   assert.equal(s.luceGo(2), 'lenta', 'l\'OUT armato lampeggia come un GO armato');
   const e = s.goAll();
   assert.deepEqual(e.map((x) => [x.tipo, x.ch]), [['go', 0], ['go', 1], ['out', 2]]);
   assert.equal(e[0].alt.tipo, 'scena');
-  assert.equal(s.canali[3].attesa, null, 'HOWL non scelto: non si muove');
+  assert.equal(s.canali[3].attesa, null, 'LEAD non scelto: non si muove');
 });
 
-test('STRAY impila: una clip scelta + R si aggiunge alle altre, OUT + R toglie tutto lo STRAY', () => {
+test('FREE impila: una clip scelta + R si aggiunge alle altre, OUT + R toglie tutto lo FREE', () => {
   const s = new StatoCanali();
   s.impostaBrano(brano1);
   s.scegliAlt(7, 1); // «rumori»
@@ -570,7 +570,7 @@ test('STRAY impila: una clip scelta + R si aggiunge alle altre, OUT + R toglie t
   assert.equal(s.azioneR(7), 'LIVE');
   s.scegliAlt(7, 0);
   assert.equal(s.azioneR(7), 'OUT');
-  assert.deepEqual(s.premiR(7).map((x) => x.tipo), ['out'], 'un OUT solo: il motore toglie tutto lo STRAY');
+  assert.deepEqual(s.premiR(7).map((x) => x.tipo), ['out'], 'un OUT solo: il motore toglie tutto lo FREE');
 });
 
 test('un OUT fatto non resta scelto: il CH torna senza scelta', () => {
@@ -721,7 +721,7 @@ test('la cuffia è pre-fader: un CH a zero o muto si sente in cuffia, e l\'effet
   const s = new StatoCanali();
   s.impostaBrano(brano1);
   s.fader(2, 0.99);
-  s.fader(2, 0); // GROWL a zero
+  s.fader(2, 0); // BASS a zero
   s.mute(2);
   s.scegliAlt(2, 1);
   const e = s.premiS(2);
@@ -762,7 +762,7 @@ test('aggancio solo quando serve: CH vuoto e senza attese = il fader comanda sub
   assert.equal(s.fader(4, 0.3)[0].pos, 0.3);
 });
 
-test('chDelLivello: senza ch → STRAY; fuori solo controller e paracadute', () => {
+test('chDelLivello: senza ch → FREE; fuori solo controller e paracadute', () => {
   const cfg = canaliPredefiniti();
   const stray = cfg.findIndex((c) => c.free);
   assert.equal(chDelLivello(cfg, { nome: 'a', provenienza: 'jam' }), stray);
@@ -791,7 +791,7 @@ test('senzaCanale: solo una clip di un brano senza tipo; scratch, jam, kit, aper
   assert.equal(senzaCanale({ nome: 'jam', tipo: '' }), false);
   assert.equal(senzaCanale({ nome: 'apertura', tipo: '' }), false);
   assert.equal(senzaCanale({ nome: 'kick', provenienza: 'kit', tipo: '' }), false, 'kit → CH8');
-  assert.equal(senzaCanale({ clipDelBrano: 1, tipo: '', beat: { indice: 0 } }), false, 'scena del beat → THUMP');
+  assert.equal(senzaCanale({ clipDelBrano: 1, tipo: '', beat: { indice: 0 } }), false, 'scena del beat → DRUM');
   assert.equal(senzaCanale(null), false);
 });
 

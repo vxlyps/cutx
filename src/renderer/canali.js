@@ -18,15 +18,18 @@ const USCITA = { id: OUT_ID, tipo: 'out', nome: 'OUT' };
 
 // --- la pagina CANALI (le 8 definizioni) ---
 
+// I nomi vecchi (animali) di un canali.json già scritto diventano quelli da programma audio (DRUM, BASS…).
+const NOMI_VECCHI = { THUMP: 'DRUM', PURR: 'KEYS', GROWL: 'BASS', HOWL: 'LEAD', FUR: 'PAD', CLAW: 'PERC', HISS: 'FX', STRAY: 'FREE' };
+
 export const canaliPredefiniti = () => [
-  { nome: 'THUMP', tipi: ['drum'], free: false }, // qui entra anche la @beat con le sue scene
-  { nome: 'PURR', tipi: ['keys', 'arp'], free: false },
-  { nome: 'GROWL', tipi: ['bass'], free: false },
-  { nome: 'HOWL', tipi: ['lead'], free: false },
-  { nome: 'FUR', tipi: ['pad'], free: false },
-  { nome: 'CLAW', tipi: ['perc'], free: false },
-  { nome: 'HISS', tipi: ['fx'], free: false },
-  { nome: 'STRAY', tipi: ['stray'], free: true }, // scratch, jam e le clip col tipo `stray`: mai le clip senza tipo
+  { nome: 'DRUM', tipi: ['drum'], free: false }, // qui entra anche la @beat con le sue scene
+  { nome: 'KEYS', tipi: ['keys', 'arp'], free: false },
+  { nome: 'BASS', tipi: ['bass'], free: false },
+  { nome: 'LEAD', tipi: ['lead'], free: false },
+  { nome: 'PAD', tipi: ['pad'], free: false },
+  { nome: 'PERC', tipi: ['perc'], free: false },
+  { nome: 'FX', tipi: ['fx'], free: false },
+  { nome: 'FREE', tipi: ['stray'], free: true }, // scratch, jam e le clip col tipo `stray`: mai le clip senza tipo
 ];
 
 // Gli errori della pagina CANALI, in italiano; lista vuota = va bene. Otto CH, una sola FREE, ogni tipo in un CH solo.
@@ -53,7 +56,7 @@ export function leggiCanali(testo) {
   try {
     const grezzo = JSON.parse(testo);
     const base = canaliPredefiniti();
-    const config = Array.isArray(grezzo) ? grezzo.map((c, i) => ({ nome: String(c?.nome ?? '').trim(), tipi: Array.isArray(c?.tipi) ? c.tipi.filter((t) => TIPI.includes(t)) : [], free: c?.free === true })) : null;
+    const config = Array.isArray(grezzo) ? grezzo.map((c, i) => ({ nome: (n => NOMI_VECCHI[n] ?? n)(String(c?.nome ?? '').trim()), tipi: Array.isArray(c?.tipi) ? c.tipi.filter((t) => TIPI.includes(t)) : [], free: c?.free === true })) : null;
     const errori = config ? validaCanali(config) : ['il file non è una lista'];
     return errori.length ? { config: canaliPredefiniti(), errori } : { config, errori: [] };
   } catch (e) {

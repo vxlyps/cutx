@@ -833,7 +833,7 @@ export class Cue {
     return b;
   }
 
-  // «CH3 GROWL ▾»: a quale canale del LIVE appartiene la clip; il clic apre l'elenco dei canali e scrive il tipo nella riga `// @clip`.
+  // «CH3 BASS ▾»: a quale canale del LIVE appartiene la clip; il clic apre l'elenco dei canali e scrive il tipo nella riga `// @clip`.
   tastoCh(i) {
     const ordine = this.ordineCh;
     const sez = this.brano.modello.sezioni[i];
@@ -1062,7 +1062,7 @@ export class Cue {
     const toglie = tasto('×', '', 'Togli la scena scelta');
     const espandi = tasto(this.beatEspanso ? 'riduci' : 'espandi', '', 'Il codice della scena: compatto o per intero');
     testa.append(titolo, stato, el('div', 'spazio'));
-    // il volume della card del BEAT è quello di THUMP (il CH del beat): non scrive niente nel file
+    // il volume della card del BEAT è quello di DRUM (il CH del beat): non scrive niente nel file
     const volume = this.cursoreCh(this.chDelBeat(), 'scena-volume');
     const nextScena = scene.length ? this.tastoNext(null) : null;
     if (nextScena) nextScena.onclick = (e) => {
