@@ -33,7 +33,9 @@ const CHIUSURA = process.argv.find((a) => a.startsWith('--chiusura='))?.slice('-
 
 // OGNI flag di prova, foto o misura gira con dati a parte (CUTX-prova, CUTX-chiusura), accanto a una CUTX eventualmente aperta e senza
 // toccarne le preferenze vere. Un flag nuovo si aggiunge QUI: se la cartella dati non è quella separata l'app non parte (guardia sotto).
+// Prove e foto non devono portarmi l'app davanti mentre lavoro altrove (CUTX_PROVA_FUOCO=1 per riavere il vecchio comportamento).
 const PER_PROVE = !!(PROVA || FOTO || FOTO_PROJ || SCHERMATE || LIBRETTO || SFONDO || SALTINO || CHIUSURA);
+const SENZA_FUOCO = PER_PROVE && process.env.CUTX_PROVA_FUOCO !== '1';
 // Prova «senza rete» (scripts/prova-suoni-strudel.mjs --senza-rete): l'app di prova non risolve nessun indirizzo (solo localhost), il resto del Mac resta in rete.
 if (PER_PROVE && process.env.CUTX_PROVA_SENZA_RETE === '1') app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND, EXCLUDE localhost');
 // Le mani: la prova automatica usa un video di una mano al posto della webcam (Chromium sa leggere un file come finta camera).
@@ -239,6 +241,14 @@ function seguiCaricamento(nome, finestra) {
   return attuale;
 }
 
+// In prova la finestra è «presente» (così disegna e scorre davvero) ma trasparente, senza fuoco e senza clic: non si vede e non copre quello che guardo.
+function mostraSenzaDisturbare(finestra) {
+  if (!SENZA_FUOCO) return finestra.showInactive();
+  finestra.setOpacity(0);
+  finestra.setIgnoreMouseEvents(true);
+  finestra.showInactive();
+}
+
 function creaControllo() {
   const finestra = new BrowserWindow({
     width: 1440,
@@ -248,7 +258,9 @@ function creaControllo() {
     backgroundColor: '#000000',
     title: TITOLO,
     webPreferences,
+    show: !SENZA_FUOCO,
   });
+  if (SENZA_FUOCO) finestra.once('ready-to-show', () => mostraSenzaDisturbare(finestra));
   finestre.controllo = finestra;
   if (DEV) finestra.on('page-title-updated', (e) => e.preventDefault()); // il titolo della pagina non cancella DEV
   seguiCaricamento('controllo', finestra);
@@ -401,7 +413,7 @@ function creaUscita() {
     webPreferences,
   });
   // Si apre senza prendere il fuoco: le mani restano sulla postazione.
-  finestra.once('ready-to-show', () => finestra.showInactive());
+  finestra.once('ready-to-show', () => mostraSenzaDisturbare(finestra));
   finestre.uscita = finestra;
   finestra.on('page-title-updated', (e) => e.preventDefault()); // il titolo lo decidono i testi per il pubblico
   pronte.uscita = false;
@@ -762,6 +774,7 @@ app.on('window-all-closed', () => app.quit());
 
 app.whenReady().then(async () => {
   app.dock?.setIcon(ICONA);
+  if (SENZA_FUOCO) app.dock?.hide(); // in prova niente icona che salta nel Dock
   ev('info', 'avvio', `CUTX ${app.getVersion()} · Electron ${process.versions.electron} · Chromium ${process.versions.chrome} · ${process.platform} ${process.arch}${PER_PROVE ? ' · prova' : ''}`);
   creaMenu();
   moviolaSegui(preferenze.leggi());
