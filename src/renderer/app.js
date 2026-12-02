@@ -1372,6 +1372,44 @@ function aggiornaCanali() {
   cue.mostraVolumiCh(vista);
   cue.segnaNext(new Set(vista.filter((v) => v.armato && v.next).map((v) => v.next.id)), new Set(vista.filter((v) => v.suona).map((v) => v.suona.id)));
 }
+// Una clip armata, in attesa di entrare, si può ancora cambiare a mano: se scrivo nel CUE il suo testo, entra la versione nuova,
+// nello stesso momento di quella di prima (la vecchia in attesa viene sostituita; quello che suona non si tocca).
+const inAttesa = new Map(); // CH → { testo, msg, da }: quello che sta aspettando, e come rimandarlo
+let rimandando = false;
+async function seguiModificheInAttesa() {
+  if (rimandando || !live.viva) return;
+  const ciclo = cicloAdesso();
+  for (let ch = 0; ch < canaliConfig.length; ch++) {
+    const a = statoCanali.canali[ch]?.attesa;
+    const pendente = livelliDelCH(ch).find((x) => x.da > ciclo);
+    const noto = inAttesa.get(ch);
+    if (!a || a.tipo !== 'go' || a.auto || a.alt?.tipo !== 'clip' || (!pendente && !(noto && noto.da > ciclo))) {
+      inAttesa.delete(ch);
+      continue;
+    }
+    // una clip del brano, oppure lo scratch (il testo libero del CUE) che aspetta in CH8
+    const nome = pendente?.nome ?? noto?.nome;
+    const pezzo = a.alt.brano ? cue.pezzoAlt(a.alt) : cue.modo === 'libero' ? { ...cue.pezzo(), nome } : { errore: 'scratch non in vista' };
+    if (pezzo.errore) continue; // un testo sbagliato non sostituisce quello che aspetta
+    const prep = preparaLive({ ...pezzo, ch });
+    if (!prep.msg) continue;
+    const msg = { ...prep.msg, nome, cicli: 1, alle: pendente?.da ?? noto.da };
+    if (!noto) {
+      inAttesa.set(ch, { testo: pezzo.codice, msg, da: pendente.da, nome });
+      continue;
+    }
+    if (noto.testo === pezzo.codice) continue;
+    rimandando = true;
+    try {
+      const r = await live.richiesta(msg);
+      if (r.errore) await live.richiesta(noto.msg); // il testo nuovo non è valido (e il motore butta anche l'attesa): rimetto quello di prima
+      else inAttesa.set(ch, { testo: pezzo.codice, msg, da: msg.alle, nome });
+    } finally {
+      rimandando = false;
+    }
+  }
+}
+setInterval(seguiModificheInAttesa, 400);
 // Una scelta fatta con la griglia o con la manopola: aggiorno e porto il CUE sulla clip scelta (se non sto scrivendo).
 // Il CH «in mano» (FOCUS): uno solo per X-Touch, nano e schermo. Solo con l'X-Touch MANI attivo e non in pagina B (lì le manopole vanno su tutto).
 function canaleInMano() {
@@ -2346,6 +2384,7 @@ navigator.mediaDevices.addEventListener('devicechange', aggiornaElenchi);
 // Per la prova automatica di robustezza (npm run prova) e le foto della postazione.
 globalThis.cutxProva = {
   premiRCanale: (ch) => premiRCanale(ch),
+  seguiModificheInAttesa: () => seguiModificheInAttesa(),
   stopNano: () => stopNano(),
   richiestaLive: (m) => live.richiesta(m),
   canaliFader: (ch, v) => eseguiCanali([...statoCanali.fader(ch, 1), ...statoCanali.fader(ch, v)]), // come il fader del nano: prima in cima (si aggancia), poi dove dico

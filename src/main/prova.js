@@ -76,7 +76,7 @@ async function primoPiano(finestre) {
 }
 
 const PARTI_PILA = new Set(['card-togli', 'compatte', 'cue-vista', 'striscia', 'controller', 'cue-controller', 'synth', 'clip-visibili', 'beat', 'colpi', 'passaggio', 'set', 'linguette', 'proj', 'sfoglia', 'onda', 'drum']);
-export async function prova({ finestre, cartellaLog, parti = ['robustezza', 'brani', 'entrata', 'livelli', 'browser', 'impostazioni', 'ableton', 'neon', 'tempo', 'solidita', 'uscita', 'moviola', 'serata'] }) {
+export async function prova({ finestre, cartellaLog, parti = ['robustezza', 'brani', 'entrata', 'livelli', 'attesa', 'browser', 'impostazioni', 'ableton', 'neon', 'tempo', 'solidita', 'uscita', 'moviola', 'serata'] }) {
   const righe = [];
   // --silenzioso: a schermo solo i fallimenti e il conteggio finale (il file di log ha tutto)
   const silenzioso = process.argv.includes('--silenzioso');
@@ -211,6 +211,7 @@ export async function prova({ finestre, cartellaLog, parti = ['robustezza', 'bra
   if (parti.includes('brani')) ok = (await sicura('brani', provaBrani)) && ok;
   if (parti.includes('entrata')) ok = (await sicura('entrata', provaEntrata)) && ok;
   if (parti.includes('livelli')) ok = (await sicura('livelli', provaLivelli)) && ok;
+  if (parti.includes('attesa')) ok = (await sicura('attesa', provaAttesa)) && ok;
   if (parti.includes('browser')) ok = (await sicura('browser', provaBrowser)) && ok;
   if (parti.includes('impostazioni')) ok = (await sicura('impostazioni', provaImpostazioni)) && ok;
   if (parti.includes('ableton')) ok = (await sicura('ableton', provaAbleton)) && ok;
@@ -1051,6 +1052,43 @@ async function provaSerata({ finestre, scrivi }) {
   return ok;
 }
 
+// --- 3b: una clip armata e non ancora entrata si può ancora cambiare a mano ---
+
+async function provaAttesa({ finestre, scrivi }) {
+  let ok = true;
+  const controlla = (nome, vero, dettagli = '') => {
+    scrivi(`${vero ? 'OK   ' : 'FALLITO'} ${nome}${!vero && dettagli ? ` · ${dettagli}` : ''}`);
+    ok &&= !!vero;
+  };
+  const js = (codice) => chiedi(finestre.controllo, codice);
+  const live = () => chiedi(finestre.live, 'globalThis.cutxStato?.()');
+  await js(`cutxProva.fermaTutto()`);
+  await aspetta(0.6);
+  const A3 = 's("sine*4").freq(5000).gain(.0001)';
+  const B3 = 's("sine*4").freq(5500).gain(.0001)';
+  await js(`cutxProva.scriviCue(${JSON.stringify(A3)}); cutxProva.scegliEntraTra(8)`);
+  await js('cutxProva.goLive()');
+  await aspetta(0.4);
+  await js('cutxProva.seguiModificheInAttesa()'); // la prima occhiata fissa il testo che aspetta
+  const cicloGo = (await live())?.ciclo ?? 0;
+  const prima = ((await live())?.livelli ?? []).filter((l) => l.a === null && l.da > cicloGo);
+  controlla('3b: la clip armata è in attesa di entrare', prima.length === 1 && /5000/.test(prima[0].codice ?? ''), JSON.stringify(prima.map((l) => [l.nome, l.da])));
+  await js(`cutxProva.scriviCue(${JSON.stringify(B3)})`);
+  await js('cutxProva.seguiModificheInAttesa()');
+  await aspetta(0.6);
+  const ciclo = (await live())?.ciclo ?? 0;
+  const dopo = ((await live())?.livelli ?? []).filter((l) => l.a === null && l.da > ciclo);
+  controlla('3b: modifico la clip armata: ne resta una sola in attesa, col testo nuovo, nello stesso momento', dopo.length === 1 && /5500/.test(dopo[0].codice ?? '') && dopo[0].da === prima[0]?.da, JSON.stringify(dopo.map((l) => [l.nome, l.da, (l.codice ?? '').slice(-25)])));
+  // un testo sbagliato non sostituisce quello che aspetta
+  await js(`cutxProva.scriviCue('s("sine*4").freq(')`);
+  await js('cutxProva.seguiModificheInAttesa()');
+  await aspetta(0.6);
+  const dopoErrore = ((await live())?.livelli ?? []).filter((l) => l.a === null); // in attesa o già entrata: conta che ci sia la versione di prima
+  controlla('3b: un testo sbagliato lascia in attesa la versione di prima', dopoErrore.length === 1 && /5500/.test(dopoErrore[0].codice ?? ''), JSON.stringify(dopoErrore.map((l) => [l.nome, l.da, (l.codice ?? '').slice(-25)])));
+  await js(`cutxProva.scegliEntraTra(1); cutxProva.fermaTutto()`);
+  return ok;
+}
+
 // --- prova dei livelli: volume, muto, note, griglia, modifica sul posto, jam, paracadute,
 // salva il live, finestra di uscita ---
 
@@ -1191,6 +1229,7 @@ async function provaLivelli({ finestre, scrivi }) {
     return (await attivi()).find((l) => l.nome === 'jam' && /sine\*8/.test(l.codice ?? '') && l.da <= c);
   }, 10);
   controlla('NEW: R8 manda il testo scritto in CH8 al prossimo ciclo', !!newR8, JSON.stringify(newR8 && { codice: newR8.codice, a: newR8.a, da: newR8.da }));
+  await finche(async () => (await js('cutxProva.statoCanali().canali[7].attesa')) === null, 10); // NEW già entrato: R8 non deve annullare nulla
   await js(`(() => { cutxProva.pila.jam.editor.codice = 's("sine*8").freq('; })()`);
   await js('cutxProva.premiRCanale(7)');
   await aspetta(1);
