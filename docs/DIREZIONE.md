@@ -28,7 +28,7 @@ Tutto il resto lo decidi tu: dettagli tecnici, ordine interno, correzioni, prove
 - Nei brani niente commenti esplicativi da AI.
 - Dati di prova sempre in una cartella separata, mai nelle preferenze vere.
 - Mai toccare i progetti Ableton veri e i file suoi (es. brano_01_test).
-- Licenza: logo, font e gatti © Michele Ciavarella (DCBstudio), usati con permesso; design interfaccia © Valerio Francini.
+- Licenza: un progetto di Valerio Francini; logo, font e gatti di Michele Ciavarella (DCBstudio), usati con permesso.
 
 ## Regole della serata (non si negoziano)
 

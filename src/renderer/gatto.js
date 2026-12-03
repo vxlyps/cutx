@@ -1,5 +1,5 @@
 // Il gatto nella barra in alto: cambia posa da solo, a scatti, senza transizioni.
-// Disegni © Michele Ciavarella (DCBstudio), fuori dall'AGPL: vedi design/LICENSE.
+// Disegni di Michele Ciavarella (DCBstudio), fuori dall'AGPL: vedi design/LICENSE.
 import seduto from '../../design/risorse/gatti/gatto_seduto_logo_marcio.svg';
 import lecca from '../../design/risorse/gatti/gatto_lecca_logo_marcio.svg';
 import dorme from '../../design/risorse/gatti/gatto_dorme_logo_marcio.svg';

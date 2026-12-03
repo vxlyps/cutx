@@ -34,4 +34,4 @@ npm start
 
 [AGPL-3.0-or-later](LICENSE), come Strudel / like Strudel.
 
-Logo, font e gatti © Michele Ciavarella (DCBstudio), design dell'interfaccia © Valerio Francini: tutti i diritti riservati, fuori dall'AGPL ([design/LICENSE](design/LICENSE)). / Logo, font and cats © Michele Ciavarella (DCBstudio), interface design © Valerio Francini: all rights reserved, not covered by the AGPL.
+Un progetto di Valerio Francini. Logo, font e gatti di Michele Ciavarella (DCBstudio): tutti i diritti riservati, fuori dall'AGPL ([design/LICENSE](design/LICENSE)). / A project by Valerio Francini. Logo, font and cats by Michele Ciavarella (DCBstudio): all rights reserved, not covered by the AGPL.
