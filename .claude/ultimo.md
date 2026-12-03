@@ -1,6 +1,7 @@
-# Ultimo punto · 3 dicembre 2026 (V7 7.0.1, chiusura del giro)
+# Ultimo punto · 3 dicembre 2026 (libretto V7)
 
-**Fatto e pushato:** due S tenuti = due clip in cuffia + effetti delle manopole in cuffia; tasto di un canale porta l'X-Touch in FOCUS; card LIVE (m col mute, × tenuta 0,8 s); «entra tra N» conta sempre N cicli anche a live vuoto (`motore.js` `confineLancio`); pallino delle linguette CUE centrato (CSS); tasto → CUE sulla card del LIVE (`pila.js`, `app.js` `inCue`); prova.js: variabile doppia sistemata (bloccava TUTTE le prove). Giro completo a volume 0: 328 ok, 0 falliti; `npm test` 633 ok.
-**Non fatto:** cimice «cancellato davvero» al posto della banda nera (`src/cimice/mangia.js`): è un disegno sopra il testo, serve vederlo sul proiettore per decidere come. Manopola 1 SWEEP lasciata com'è: PULISCI CH già esiste (tasto 7 fila bassa).
-**File toccati:** motore.js, app.js, pila.js, cue.js, canali.js, stile.css, testi/it.json, prova.js, docs/NOVITA-7.0.md.
-**Prossimo passo:** Valerio prova a mano (CYCLE 8 a live vuoto, → CUE, due S, pallini); poi cimice, synth stile Serum, libretto (`npm run libretto`), release solo con il suo via. Chiarire: con «entra tra» a 4 di default, la prima clip a live vuoto ora aspetta 4 cicli.
+**Fatto:** V7 chiusa nel codice (328/328 prove, 633 test, tutto pushato). Libretto: strumenti pronti (`.venv` + pango, `rifai.sh`, `da-rifare.py`, `capitoli.json`), metodo in `docs/LIBRETTO.md` e `~/Desktop/cutx-libretto/sorgente/METODO.md`. Schermata 01 rifatta con la V7. I due PDF 0.6.0-beta.1 rigenerati (stesso contenuto).
+**Errore mio da non ripetere:** avevo detto che arpeggio e MOD non esistono; esistono (SYNTH). Prima di scrivere di una funzione: leggere il codice. Riga sbagliata in CLAUDE.md corretta.
+**Funziona / no:** PDF ok; schermate rifatte con `./rifai.sh schermate N` ok; numeri verdi di `figure.py` da rifare sulla postazione V7; scena della 01 con CH5 che non arriva a «entra tra 2».
+**File toccati:** CLAUDE.md, docs/LIBRETTO.md, cartella sorgente del libretto sulla Scrivania.
+**Prossimo passo:** Valerio finisce le prove a mano e ne dà gli esiti; poi riscrivere il libretto capitolo per capitolo seguendo METODO.md (tono da professore, profondo, verificato sul codice), partendo dai capitoli I–II, tenendo `docs/SYNTH.md` per il SYNTH.
