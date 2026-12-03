@@ -129,7 +129,7 @@ export class Cue {
       const pallino = document.createElement('span');
       pallino.className = `segno segno-${quale}`;
       pallino.textContent = segno;
-      b.replaceChildren(pallino, document.createTextNode(` ${nome}${brano?.sporco ? ' •' : ''}`));
+      b.replaceChildren(pallino, document.createTextNode(`${nome}${brano?.sporco ? ' •' : ''}`));
       b.classList.toggle('on', this.linguetta === quale);
       b.classList.toggle('vuota', !brano);
       b.title = quale === 'attivo' ? 'Il brano che suona (Tab alterna)' : 'Il brano che viene dopo (Tab alterna)';

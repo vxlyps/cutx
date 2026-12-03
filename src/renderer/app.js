@@ -304,11 +304,26 @@ function provaInCuffia(pezzo = null) {
   if (p.errore) return cue.avviso(p.errore);
   return provaPezzo(p);
 }
-function provaPezzo(p) {
+function provaPezzo(p, altri = []) {
   if (p.errore) return cue.avviso(p.errore);
   precarica(p.codice); // quello che provo in cuffia sto per mandarlo: il live carica già i suoi campioni
+  for (const a of altri) precarica(a.codice);
   dovaCuffia = p.dove ? { ...p.dove, inizio: p.inizio } : null;
-  return manda(cuffia, p.codice, { nome: p.nome, provenienza: p.provenienza, ancora: true }, { ch: chDelPezzo(p), volumeClip: p.volume }); // la cuffia sente il volume della clip × quello del CH
+  // più clip insieme (due S tenuti): un solo ascolto, i pattern si sommano nel motore della cuffia
+  const etichetta = altri.length
+    ? { nome: [p, ...altri].map((x) => x.nome).join(' + '), provenienza: [p, ...altri].map((x) => x.provenienza).join(' + '), ancora: true, altri: altri.map((x) => ({ codice: x.codice, nome: x.nome, provenienza: x.provenienza })) }
+    : { nome: p.nome, provenienza: p.provenienza, ancora: true };
+  const fatto = manda(cuffia, p.codice, etichetta, { ch: chDelPezzo(p), volumeClip: p.volume }); // la cuffia sente il volume della clip × quello del CH
+  fatto.then(() => aggiornaCodaCuffia(chDelPezzo(p)));
+  return fatto;
+}
+
+// Gli effetti delle manopole (X-Touch) di un canale valgono anche per quello che ascolto in cuffia da quel canale: la coda si rimette sul pattern della prova.
+function aggiornaCodaCuffia(ch) {
+  if (inTest || !cuffia.viva || !provaCorrente || ch === null || ch === undefined || provaCorrente.ch !== ch) return;
+  const codice = pezzoCuffia?.codice ?? '';
+  const coda = [...(righeManiCH.get(ch)?.values() ?? [])].map((r) => limitaRigaMani(r, codice));
+  cuffia.manda({ tipo: 'coda-cuffia', coda });
 }
 
 // Le note che suonano in cuffia, in bianco nel CUE: solo finché quelle righe non sono cambiate.
@@ -367,6 +382,7 @@ const righeManiCH = new Map(); // ch → Map chiave → riga
 function scordaRigheCH(ch) {
   if (ch === null) righeManiCH.clear();
   else righeManiCH.delete(ch);
+  aggiornaCodaCuffia(ch);
   try {
     controllerMidi.dimenticaMani(ch);
   } catch {} // il controller può non esserci ancora
@@ -384,6 +400,7 @@ function maniRiga(ch, chiave, riga) {
   if (!righeManiCH.has(ch)) righeManiCH.set(ch, new Map());
   if (riga === null) righeManiCH.get(ch).delete(chiave);
   else righeManiCH.get(ch).set(chiave, riga);
+  aggiornaCodaCuffia(ch);
 }
 
 // GO LIVE: entra al confine tra 1, 2, 4 o 8 cicli. Se il codice ha un errore, il live non cambia.
@@ -960,8 +977,8 @@ setInterval(() => {
   }
 }, 500);
 
-// Il numero di frase su cui entrerebbe adesso un GO LIVE (lo stesso conto del motore: griglia di «entra tra», a live vuoto il
-// prossimo ciclo con l'uno che rinasce lì). `alle`: il cambio di scena in attesa, che vince se è più avanti.
+// Il numero di frase su cui entrerebbe adesso un GO LIVE (lo stesso conto del motore: griglia di «entra tra», a live vuoto N cicli
+// da adesso, con l'uno che rinasce lì). `alle`: il cambio di scena in attesa, che vince se è più avanti.
 function doveEntra(alle = null) {
   if (!mappa) return null;
   const prossimo = Math.ceil(cicloAdesso() + 0.15 * (mappa.cps ?? 0)); // il motore programma ~150 ms avanti
@@ -1430,7 +1447,8 @@ async function eseguiCanali(effetti) {
         cue.avviso(pezzo.errore);
         continue;
       }
-      if (!inTest) provaPezzo(pezzo); // la cuffia va a tempo col live, come il tasto «cuffia» di una card
+      const altri = (e.insieme ?? []).filter((a) => a.id !== e.alt.id).map((a) => cue.pezzoAlt(a)).filter((x) => !x.errore); // gli altri S tenuti: suonano insieme
+      if (!inTest) provaPezzo(pezzo, altri); // la cuffia va a tempo col live, come il tasto «cuffia» di una card
     } else if (e.tipo === 'cuffia-stop') {
       fermaCuffia(); // l'S rilasciato: come ogni altro stop (il pezzo non va ridato alla cuffia se rinasce)
     } else if (e.tipo === 'go') {
@@ -1533,6 +1551,7 @@ function impostaBranoCanali() {
 }
 // Il CUE e la griglia dicono la stessa cosa: sulle card compaiono LIVE e NEXT, e quello che scelgo in un posto lo ritrovo nell'altro.
 let strisciaEffetti = null;
+const muteDelCanale = (l) => !!statoCanali.canali[chDelLivello(l)]?.mute;
 function aggiornaCanali() {
   if (!griglia) return;
   impostaBranoCanali();
@@ -1549,6 +1568,8 @@ function aggiornaCanali() {
     const coda = ch === null ? [] : [...(righeManiCH.get(ch)?.values() ?? []), ...dalLivello]; // le manopole del canale, poi la coda di ciò che suona (l'ultima riga vince)
     (strisciaEffetti ??= new StrisciaEffetti($('effetti-striscia'))).aggiorna(coda, ch === null ? 1 : vista[ch]?.fader?.valore, ch === null ? null : `${ch + 1} ${vista[ch]?.nome ?? ''}`);
   }
+  pila.muteCanale = muteDelCanale;
+  pila.segnaMuteCanali(); // la «m» delle card segue il mute del canale
   nano.mostra(vista, { cycle: entraTra !== ENTRA_TRA_BASE, rec: !!synth.rec, stop: paracaduteAperto });
   cue.mostraVolumiCh(vista);
   cue.segnaNext(new Set(vista.filter((v) => v.armato && v.next).map((v) => v.next.id)), new Set(vista.filter((v) => v.suona).map((v) => v.suona.id)));
@@ -2591,6 +2612,9 @@ globalThis.cutxProva = {
   canaliMute: (ch, acceso) => eseguiCanali(statoCanali.mute(ch, acceso)),
   nano: () => nano, // la serata finta manda i suoi messaggi come se fossero del nano vero (riceve([...]))
   statoCanali: () => statoCanali,
+  premiS: (ch) => eseguiCanali(statoCanali.premiS(ch, 'nano')), // S tenuto / rilasciato (la prova delle due cuffie insieme)
+  rilasciaS: (ch) => eseguiCanali(statoCanali.rilasciaS(ch, 'nano')),
+  maniRiga: (ch, chiave, riga) => maniRiga(ch, chiave, riga), // la prova: una manopola mette una riga al canale
   righeManiCH: () => Object.fromEntries([...righeManiCH].map(([ch, m]) => [ch, Object.fromEntries(m)])),
   // v = true: MANI come se il nano fosse stato visto; v = false: la beta 4 anche se un nano vero è collegato alla macchina di prova
   nanoVistoForza: (v = true) => {
@@ -2853,11 +2877,11 @@ async function premiRCanale(ch) {
 griglia = new Griglia($('canali-griglia'), {
   inMano: (ch) => mettiInMano(ch),
   scegli: (ch, k) => scegliCanale(ch, () => statoCanali.scegliAlt(ch, k)),
-  premiR: (ch) => premiRCanale(ch),
-  tieniR: (ch) => eseguiCanali(statoCanali.tieniR(ch)),
-  cuffia: (ch) => eseguiCanali(statoCanali.premiS(ch, 'schermo')),
+  premiR: (ch) => (mettiInMano(ch), premiRCanale(ch)),
+  tieniR: (ch) => (mettiInMano(ch), eseguiCanali(statoCanali.tieniR(ch))),
+  cuffia: (ch) => (mettiInMano(ch), eseguiCanali(statoCanali.premiS(ch, 'schermo'))),
   cuffiaSu: (ch) => eseguiCanali(statoCanali.rilasciaS(ch, 'schermo')),
-  mute: (ch) => eseguiCanali(statoCanali.mute(ch)),
+  mute: (ch) => (mettiInMano(ch), eseguiCanali(statoCanali.mute(ch))),
   fader: (ch, v) => eseguiCanali(statoCanali.sliderSchermo(ch, v)), // lo slider a schermo comanda subito; il fader fisico si riaggancia
 });
 // Il tasto NEXT di una card del CUE (l'unico gesto che la porta in NEXT): sceglie quella clip per il suo CH, ricliccato toglie la scelta.
@@ -2872,13 +2896,14 @@ let trackAvvisatoA = null; // TRACK: quando ho avvisato che il PROSSIMO ha modif
 let nanoBloccato = false; // solo nelle prove: ignora un nano vero collegato
 let nanoVisto = false; // il nano è stato collegato in questa sessione: resta così fino alla chiusura (un cavo che balla non cambia le pagine dell'X-Touch)
 const nano = new Nano({
-  fader: (ch, v) => eseguiCanali(statoCanali.fader(ch, v)), // agganciato solo quando passa dal valore vero
+  fader: (ch, v) => (mettiInMano(ch), eseguiCanali(statoCanali.fader(ch, v))), // agganciato solo quando passa dal valore vero
   manopola: (ch, pos) => scegliCanale(ch, () => statoCanali.scegli(ch, pos)),
-  premiR: (ch) => premiRCanale(ch),
-  tieniR: (ch) => eseguiCanali(statoCanali.tieniR(ch)),
-  cuffia: (ch) => eseguiCanali(statoCanali.premiS(ch, 'nano')),
+  // ogni tasto di un canale sul nano porta anche l'X-Touch su quel canale (FOCUS: i tasti 1–8 e le manopole)
+  premiR: (ch) => (mettiInMano(ch), premiRCanale(ch)),
+  tieniR: (ch) => (mettiInMano(ch), eseguiCanali(statoCanali.tieniR(ch))),
+  cuffia: (ch) => (mettiInMano(ch), eseguiCanali(statoCanali.premiS(ch, 'nano'))),
   cuffiaSu: (ch) => eseguiCanali(statoCanali.rilasciaS(ch, 'nano')),
-  mute: (ch) => eseguiCanali(statoCanali.mute(ch)),
+  mute: (ch) => (mettiInMano(ch), eseguiCanali(statoCanali.mute(ch))),
   goAll: () => eseguiCanali(statoCanali.goAll()),
   cambio: () => avviaCambio(), // PLAY tenuto 1 s
   track: async (verso) => {

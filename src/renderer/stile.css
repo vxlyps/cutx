@@ -3920,9 +3920,16 @@ input[type='checkbox'] {
 .fm-angolo { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, var(--grigio) 50%); border-radius: 0 0 9px 0; }
 
 /* i pallini delle due linguette del CUE: verde pieno con un alone = il brano che suona live; cerchio vuoto = il brano che viene dopo */
-.ling .segno { display: inline-block; width: 10px; height: 10px; border-radius: 50%; font-size: 0; line-height: 0; margin-right: 6px; vertical-align: -1px; box-sizing: border-box; }
+/* il pallino sta fermo a sinistra e centrato in verticale sulla linguetta (non sulla riga di testo: lì scendeva sotto il titolo) */
+.ling { position: relative; }
+.ling:has(.segno) { padding-left: 34px; }
+.ling .segno { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); width: 10px; height: 10px; border-radius: 50%; font-size: 0; line-height: 0; box-sizing: border-box; }
 .ling .segno-attivo { background: var(--marcio); box-shadow: 0 0 0 2px #1d2608, 0 0 8px 1px #9fc23a99; }
 .ling .segno-prossimo { border: 1.5px solid var(--secondario); }
 .ling.on .segno-attivo { box-shadow: 0 0 0 2px #dfe6cc, 0 0 8px 1px #9fc23a99; }
 .ling.on .segno-prossimo { border-color: var(--su-marcio); }
 .ling.vuota .segno-attivo { background: transparent; box-shadow: none; border: 1.5px dashed var(--spento); }
+
+/* la × di una card del LIVE col mouse: va tenuta premuta, e si riempie mentre la tieni */
+.key.tenendo { background: linear-gradient(var(--marcio-scuro), var(--marcio-scuro)) no-repeat left / 0% 100%; animation: tieni-x .8s linear forwards; }
+@keyframes tieni-x { to { background-size: 100% 100%; } }

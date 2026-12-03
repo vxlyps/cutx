@@ -29,6 +29,7 @@ export class Pila {
   constructor(contenitore, jam, azioni) {
     this.contenitore = contenitore;
     this.azioni = azioni;
+    this.muteCanale = () => false; // (livello) → il suo canale è in mute? lo imposta app.js
     this.livelli = [];
     this.carte = new Map(); // id → carta
     this.inizioUscita = new Map(); // id → epoca in cui ho visto partire l'uscita
@@ -113,7 +114,7 @@ export class Pila {
       c.manopola.textContent = posto >= 0 ? '②③④⑤⑥⑦'[posto] : '';
       c.provenienza.textContent = l.provenienza;
       c.pienoVolume.style.width = `${Math.min(1, l.volume) * 100}%`;
-      c.muto.classList.toggle('on', l.muto);
+      c.muto.classList.toggle('on', l.muto || this.muteCanale(l));
       // la coda cambia mentre si gira: solo il testo, sul posto
       const righe = righeVisibili(l.coda, l.volume);
       this.disegnaRigheCoda(c, righe, l.coda?.length ?? 0);
@@ -121,7 +122,7 @@ export class Pila {
       c.conteggio.textContent = l.coda?.length ? `coda ${l.coda.length}` : '';
       c.coda.classList.toggle('con-errore', !!l.codaErrore);
       c.codaTesto.title = l.codaErrore ?? '';
-      c.el.classList.toggle('muto', l.muto);
+      c.el.classList.toggle('muto', l.muto || this.muteCanale(l));
       // solo se è fuori posto: spostare la carta toglierebbe il fuoco a chi ci sta scrivendo
       if (this.elementiCarte()[ordine.indexOf(l)] !== c.el) this.contenitore.append(c.el);
     }
@@ -216,9 +217,34 @@ export class Pila {
     pulisci.onclick = () => this.azioni.pulisciCoda?.(c.livello.id);
     striscia.radice.onclick = () => this.cambiaOnda(c); // batteria: onda ↔ note
 
-    togli.onclick = () => this.azioni.togli(c.livello.id);
+    // X col mouse: va TENUTA premuta (0,8 s, si vede riempirsi): un clic distratto non toglie un livello che suona. Da tastiera (e dalle prove) subito.
+    let tenendo = null;
+    const lascia = () => {
+      clearTimeout(tenendo);
+      tenendo = null;
+      togli.classList.remove('tenendo');
+    };
+    togli.title = 'tieni premuto per togliere';
+    togli.onpointerdown = (e) => {
+      if (e.button !== 0) return;
+      togli.classList.add('tenendo');
+      tenendo = setTimeout(() => {
+        lascia();
+        this.azioni.togli(c.livello.id);
+      }, 800);
+    };
+    togli.onpointerup = lascia;
+    togli.onpointerleave = lascia;
+    togli.onpointercancel = lascia;
+    togli.onclick = (e) => {
+      if (e.detail === 0) this.azioni.togli(c.livello.id);
+    };
     apriSynth.onclick = () => this.azioni.apriNelSynth?.(c.livello);
-    art.addEventListener('pointerdown', () => this.seleziona(c.livello.id));
+    // un clic sui tasti o sul volume della testata non apre né sceglie la card (si aprirebbe, e il tasto si sposterebbe sotto il mouse)
+    art.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.key, .volume')) return;
+      this.seleziona(c.livello.id);
+    });
     // un clic sulla card che sta sfumando la salva: l'uscita si annulla e il livello torna al suo volume
     art.addEventListener('click', (e) => {
       if (c.livello.a !== null && c.livello.sfuma?.verso === 'esce' && !e.target.closest('button, .volume')) this.azioni.salvaLivello(c.livello.id);
@@ -255,6 +281,15 @@ export class Pila {
     c.el.classList.add('toccata');
     clearTimeout(c.toccataTimer);
     c.toccataTimer = setTimeout(() => c.el.classList.remove('toccata'), 650);
+  }
+
+  // Il mute del CANALE (M del mixer o del nano) vale anche per le card dei livelli che ci suonano: la «m» si accende e la card si spegne.
+  segnaMuteCanali() {
+    for (const c of this.carte.values()) {
+      const m = !!c.livello.muto || this.muteCanale(c.livello);
+      c.muto.classList.toggle('on', m);
+      c.el.classList.toggle('muto', m);
+    }
   }
 
   // Un clic su una card la sceglie; un secondo clic non la toglie (si cambia scegliendone un'altra).

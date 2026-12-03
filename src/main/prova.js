@@ -1167,6 +1167,27 @@ async function provaCambio({ finestre, scrivi }) {
   controlla('la batteria è il beat vero della canzone nuova, uno solo', bt.length === 1 && bt[0].nome === 'beat' && bt[0].beat?.base === 'cambio b' && !(bt[0].coda ?? []).some((t) => t.includes('degradeBy')), JSON.stringify(bt.map((l) => [l.nome, l.beat?.base, l.coda])));
   const melo = dopo.find((l) => l.nome === 'melo b');
   controlla('la melodia nuova ha perso la coda del CAMBIO (.undegradeBy)', !!melo && !(melo.coda ?? []).some((t) => t.includes('undegradeBy')), JSON.stringify(melo?.coda));
+  // DUE S TENUTI = DUE CLIP INSIEME IN CUFFIA, e gli effetti delle manopole valgono anche in cuffia
+  const cuffiaSt2 = () => chiedi(finestre.cuffia, 'globalThis.cutxStato?.()');
+  await js('cutxProva.premiS(2)');
+  await aspetta(1);
+  const unaSola = await cuffiaSt2();
+  controlla('S sul basso, senza manopola: la prima clip del canale suona in cuffia', /basso/.test(unaSola?.nome ?? '') && !/ \+ /.test(unaSola?.nome ?? ''), JSON.stringify([unaSola?.nome, unaSola?.altri]));
+  await js('cutxProva.premiS(3)');
+  await aspetta(1);
+  const dueCuffia = await cuffiaSt2();
+  controlla('un secondo S: le due clip suonano insieme in cuffia', / \+ /.test(dueCuffia?.nome ?? '') && dueCuffia?.altri === 1, JSON.stringify([dueCuffia?.nome, dueCuffia?.altri]));
+  await js(`cutxProva.maniRiga(3, 'lpf', '.lpf(600)')`);
+  await aspetta(0.6);
+  const conEffetto = await cuffiaSt2();
+  controlla('una manopola del canale (lpf) agisce anche su quello che ascolto in cuffia', (conEffetto?.codaCuffia ?? []).includes('.lpf(600)'), JSON.stringify(conEffetto?.codaCuffia));
+  await js('cutxProva.rilasciaS(2)');
+  await aspetta(0.8);
+  const resta = await cuffiaSt2();
+  controlla('lasciato un S, resta l\'altra clip', !/ \+ /.test(resta?.nome ?? '') && !!resta?.nome, JSON.stringify([resta?.nome, resta?.altri]));
+  await js('cutxProva.rilasciaS(3)');
+  await aspetta(0.5);
+  await js(`cutxProva.maniRiga(3, 'lpf', null)`);
   await js('cutxProva.fermaTutto()');
   return ok;
 }
@@ -3418,7 +3439,7 @@ async function provaZero({ finestre, scrivi }) {
   const alLancio = await finoA(1);
   const vuoto = await entra({ nome: 'salita', codice: SALITA, cicli: 4 });
   let s = await live();
-  controlla('live vuoto: entra al prossimo ciclo anche con «entra tra 4»', vuoto.da - alLancio < 1.2, racconta(alLancio, vuoto.da));
+  controlla('live vuoto: «entra tra 4» entra 4 cicli dopo, si conta da adesso', vuoto.da - alLancio > 3 && vuoto.da - alLancio < 4.2, racconta(alLancio, vuoto.da));
   controlla('live vuoto: l\'uno rinasce lì, l\'inizio del set resta', s.ancoraFrase === vuoto.da && Number.isFinite(inizioSet) && s.inizioSet === inizioSet, racconta(s.ancoraFrase, vuoto.da, inizioSet, s.inizioSet));
 
   await daCapo();

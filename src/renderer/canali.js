@@ -157,8 +157,18 @@ export class StatoCanali {
     this.entraTra = ENTRA_TRA_BASE;
     this.bpm = null; // il tempo del set: lo porta la ch DRUM
     this.adesso = () => Date.now();
-    this.cuffiaCh = null; // { ch, id, chiave }: il CH che sto ascoltando in cuffia (S tenuto); chiave = quale S l'ha acceso (nano3, schermo3…)
-    this.sTenuti = []; // le chiavi degli S premuti adesso, in ordine: vince l'ultimo
+    this.ascolti = []; // le clip in cuffia per gli S tenuti: [{ ch, id, chiave }], in ordine di pressione (si sentono insieme)
+    this.cuffiaCh = null; // { ch, id, chiave }: l'ultimo CH che ascolto in cuffia (S tenuto); chiave = quale S l'ha acceso (nano3, schermo3…). Azzerarlo (card, ⌘↵) azzera tutti gli ascolti
+    this.sTenuti = []; // le chiavi degli S premuti adesso, in ordine
+  }
+
+  get cuffiaCh() {
+    return this._cuffiaCh ?? null;
+  }
+
+  set cuffiaCh(v) {
+    this._cuffiaCh = v;
+    if (v === null) this.ascolti = []; // un altro stop o un'altra prova in cuffia (card, ⌘↵): nessun S sta più suonando
   }
 
   // I CANALI si cambiano a live fermo (lo garantisce chi chiama); cambiato, NEXT e attese si azzerano.
@@ -167,6 +177,7 @@ export class StatoCanali {
     for (const c of this.canali) Object.assign(c, { suona: null, insieme: [], zona: null, scelte: new Map(), attesa: null });
     this.cuffiaCh = null;
     this.sTenuti = [];
+    this.ascolti = [];
   }
 
   // Un brano nuovo nel CUE: la manopola riparte da zero (il primo tocco sceglie tra le alternative del brano nuovo). Le scelte già fatte restano:
@@ -340,41 +351,73 @@ export class StatoCanali {
   premiS(i, fonte = 'nano') {
     const chiave = `${fonte}${i}`;
     if (this.cuffiaCh?.chiave === chiave) return []; // già tenuto (un rimbalzo del tasto)
-    // senza una scelta con la manopola si ascolta la prima clip di quel canale nel CUE (ascoltare non arma niente)
     // quello scelto con la manopola; senza scelta la PRIMA clip disponibile di quel canale (anche se nel canale suona già altro). OUT scelto a mano: niente.
     const id = this.scelta(i);
     const alt = id === OUT_ID ? null : id ? this.alternative(i).find((a) => a.id === id) : this.alternative(i)[0];
     if (!alt) return [{ tipo: 'avviso', ch: i, testo: `niente da ascoltare per CH${i + 1} ${this.config[i].nome}` }];
     this.sTenuti = [...this.sTenuti.filter((k) => k !== chiave), chiave];
+    this.ascolti = [...this.ascolti.filter((x) => x.chiave !== chiave), { ch: i, id: alt.id, chiave }];
     this.cuffiaCh = { ch: i, id: alt.id, chiave };
-    return [{ tipo: 'cuffia', ch: i, alt }];
+    return [this.effettoCuffia(i, alt)];
+  }
+
+  // Più S tenuti insieme = più clip insieme in cuffia. L'effetto porta la clip dell'ultimo S (`alt`) e l'elenco di tutte (`insieme`, in ordine di pressione).
+  effettoCuffia(ch, alt) {
+    const insieme = this.ascolti.map((x) => this.alternative(x.ch).find((a) => a.id === x.id)).filter((a, k, tutte) => a && tutte.findIndex((b) => b?.id === a.id) === k);
+    return { tipo: 'cuffia', ch, alt, insieme };
+  }
+
+  // Dopo un rilascio: se resta qualche S, la cuffia suona quelli; se non resta niente si ferma.
+  dopoRilascio(i) {
+    if (!this.ascolti.length) {
+      this.cuffiaCh = null;
+      return [{ tipo: 'cuffia-stop', ch: i }];
+    }
+    const ultimo = this.ascolti.at(-1);
+    this.cuffiaCh = { ...ultimo };
+    const alt = this.alternative(ultimo.ch).find((a) => a.id === ultimo.id);
+    return alt ? [this.effettoCuffia(ultimo.ch, alt)] : [{ tipo: 'cuffia-stop', ch: i }];
   }
 
   rilasciaS(i, fonte = 'nano') {
     const chiave = `${fonte}${i}`;
     this.sTenuti = this.sTenuti.filter((k) => k !== chiave);
-    if (this.cuffiaCh?.chiave !== chiave) return []; // la cuffia ora è di un altro S, o è partita dalla card: non si tocca
-    this.cuffiaCh = null;
-    return [{ tipo: 'cuffia-stop', ch: i }];
+    if (!this.ascolti.some((x) => x.chiave === chiave)) return []; // la cuffia è partita dalla card, o non era di questo S: non si tocca
+    const prima = new Set(this.ascolti.map((x) => x.id));
+    this.ascolti = this.ascolti.filter((x) => x.chiave !== chiave);
+    return this.dopoCambio(i, prima);
   }
 
-  // Il nano che si stacca (o si ricollega) mentre S è giù: il rilascio non arriverà mai. Si spegne la cuffia che i suoi S avevano acceso
+  // Dopo che qualche S è sparito: stesse clip di prima (due S sulla stessa) = niente da rifare; altrimenti suonano quelle che restano (o si ferma).
+  dopoCambio(i, prima) {
+    const ora = new Set(this.ascolti.map((x) => x.id));
+    if (this.ascolti.length && ora.size === prima.size && [...ora].every((id) => prima.has(id))) {
+      this.cuffiaCh = { ...this.ascolti.at(-1) };
+      return [];
+    }
+    return this.dopoRilascio(i);
+  }
+
+  // Il nano che si stacca (o si ricollega) mentre S è giù: il rilascio non arriverà mai. Si spengono le cuffie che i suoi S avevano acceso
   // (non quella del tasto CUE a schermo, che ha il suo rilascio).
   lasciaTutteS(fonte = 'nano') {
     this.sTenuti = this.sTenuti.filter((k) => !k.startsWith(fonte));
-    const c = this.cuffiaCh;
-    if (!c?.chiave?.startsWith(fonte)) return [];
-    this.cuffiaCh = null;
-    return [{ tipo: 'cuffia-stop', ch: c.ch }];
+    const mie = this.ascolti.filter((x) => x.chiave.startsWith(fonte));
+    if (!mie.length) return [];
+    const prima = new Set(this.ascolti.map((x) => x.id));
+    this.ascolti = this.ascolti.filter((x) => !x.chiave.startsWith(fonte));
+    return this.dopoCambio(mie[0].ch, prima);
   }
 
-  // Con S acceso, girando la manopola (o cliccando un'altra clip) la cuffia segue NEXT.
+  // Con S acceso, girando la manopola (o cliccando un'altra clip) la cuffia segue NEXT di quel canale.
   seguiCuffia(i) {
-    if (this.cuffiaCh?.ch !== i) return [];
+    const mio = this.ascolti.find((x) => x.ch === i);
+    if (!mio) return [];
     const alt = this.nextDelBrano(i);
-    if (!alt || alt.id === this.cuffiaCh.id) return [];
-    this.cuffiaCh = { ...this.cuffiaCh, id: alt.id };
-    return [{ tipo: 'cuffia', ch: i, alt }];
+    if (!alt || alt.id === mio.id) return [];
+    this.ascolti = this.ascolti.map((x) => (x === mio ? { ...x, id: alt.id } : x));
+    this.cuffiaCh = this.cuffiaCh?.ch === i ? { ...this.cuffiaCh, id: alt.id } : this.cuffiaCh;
+    return [this.effettoCuffia(i, alt)];
   }
 
   // OUT: il CH esce al prossimo «entra tra». Ripremuto: annulla.

@@ -8,7 +8,7 @@ import { CEILING, creaLimiter, microEntrata } from './limiter.js';
 import { CICLI_RAMPA, gradiniRampa } from './passaggio.js';
 import { scegliAttese, togliRampa } from './attese.js';
 import { applica as applicaCoda, applicaGlobali, commuta, limitaGlobali, eScorrevole, imposta as impostaVoce, leggiVoce, numeroDi, togli as togliVoce, valoreDi, valoreLetterale, valoreScivolato } from './coda.js';
-import { evalScope, getTrigger, noteToMidi, repl, setTime, signal, silence, State, TimeSpan } from '@strudel/core';
+import { evalScope, getTrigger, noteToMidi, repl, setTime, signal, silence, stack, State, TimeSpan } from '@strudel/core';
 import { transpiler } from '@strudel/transpiler';
 import {
   getAudioContext,
@@ -162,6 +162,7 @@ let mix = 0; // cuffia: 0 = solo la prova; il mix col live arriva in fase 4 (fad
 
 // Cuffia: una prova sola. Live: una pila di livelli, ognuno con la sua finestra di cicli.
 let prova = { codice: '', nome: null, provenienza: null };
+let codaCuffia = []; // l'ultima coda (effetti delle manopole) messa sulla prova in cuffia
 let anteprimaId = 0; // per fermare da soli solo l'anteprima che sta ancora suonando
 // Cuffia: la clip ancorata che si sta provando (ancora.js), { chiave, zero, pattern } col pattern compilato; null = niente ancora.
 let ancorata = null;
@@ -271,6 +272,13 @@ async function valuta(codice, etichetta = {}) {
   if (c.errore) return c.errore;
   avvisaSuoniMancanti(c.pattern, etichetta.nome);
   if (!LIVE) {
+    // più clip insieme in cuffia (due S tenuti): i loro pattern si sommano, ognuno col suo codice
+    for (const altra of etichetta.altri ?? []) {
+      const ca = await compila(altra.codice);
+      if (ca.errore) return ca.errore;
+      avvisaSuoniMancanti(ca.pattern, altra.nome);
+      c.pattern = stack(c.pattern, ca.pattern);
+    }
     anteprimaId++;
     if (etichetta.anteprima) {
       // Anteprima (progetti Ableton): parte subito e suona una volta sola. Il pattern si sposta in modo che il suo
@@ -292,7 +300,8 @@ async function valuta(codice, etichetta = {}) {
     const chiave = etichetta.ancora ? `${etichetta.nome}\n${etichetta.provenienza}` : null;
     ancorata = chiave === null ? null : { chiave, zero: ancorata?.chiave === chiave ? ancorata.zero : zeroCuffia(), pattern: c.pattern };
     if (!etichetta.anteprima) rip.pattern = ancora(c.pattern, ancorata?.zero ?? 0);
-    prova = { codice, nome: etichetta.nome ?? null, provenienza: etichetta.provenienza ?? null, anteprima: !!etichetta.anteprima, ancora: !!ancorata, zero: ancorata?.zero ?? 0 };
+    prova = { codice, nome: etichetta.nome ?? null, provenienza: etichetta.provenienza ?? null, anteprima: !!etichetta.anteprima, ancora: !!ancorata, zero: ancorata?.zero ?? 0, altri: (etichetta.altri ?? []).length };
+    codaCuffia = [];
     return null;
   }
   // Live, subito: un livello solo al posto di tutti (test di sfasamento, prova automatica).
@@ -557,9 +566,10 @@ async function entra(m) {
 
 // Il confine in cui entra o esce qualcosa «tra N cicli»: il primo punto non ancora passato della griglia da N, contata dall'uno.
 const confineTra = (cicli = 1) => confineGriglia(rip.prossimoConfine(), Math.max(1, cicli), ancoraFrase);
-// Lo stesso per chi entra: a live vuoto non c'è niente con cui andare a tempo, si entra al prossimo ciclo (e lì rinasce l'uno).
+// Lo stesso per chi entra: a live vuoto non c'è niente con cui andare a tempo, quindi si conta da adesso: «tra N» = N cicli dopo
+// (con 1 il prossimo ciclo) e lì rinasce l'uno. Vale sempre, anche a live vuoto (scelta di Valerio, 3/12).
 const vuotoAdesso = () => liveVuoto(livelli, rip.prossimoConfine());
-const confineLancio = (cicli) => (vuotoAdesso() ? rip.prossimoConfine() : confineTra(cicli));
+const confineLancio = (cicli) => (vuotoAdesso() ? rip.prossimoConfine() + Math.max(1, cicli ?? 1) - 1 : confineTra(cicli));
 
 // `daFisso`: il ciclo d'arrivo deciso da chi manda un gruppo (PLAY): vale per tutti allo stesso modo.
 function applicaEntra({ codice, nome, provenienza, ch = null, drum, cicli = 1, scritto = false, volume, dissolvenza, coda, inizio, subito = false, griglia = 0, beat = null, alle = null, rampa = null, transizione = null, unico = false, inFrase = false, fase, poi = null, auto = false, zeroFisso = null }, c, daFisso = null) {
@@ -1363,6 +1373,8 @@ function stato() {
     livelli: LIVE ? livelli.map(descrivi) : undefined,
     ancora: LIVE ? undefined : !!prova.ancora, // la cuffia: la prova è ancorata, e da quale ciclo (serve alle note accese nel CUE)
     zero: LIVE ? undefined : prova.zero ?? 0,
+    altri: LIVE ? undefined : prova.altri ?? 0, // la cuffia: quante clip suonano insieme alla prima (due S tenuti)
+    codaCuffia: LIVE ? undefined : codaCuffia,
     mixer: LIVE ? mixer.map((c) => ({ ...c })) : undefined, // dopo un crash dell'interfaccia lo riprende da qui
     ricostruzioni,
     globali: [...globali.values()].map((g) => g.riga),
@@ -1592,6 +1604,15 @@ async function ricevi(da, m) {
     }
     case 'coda':
       return cambiaCoda(m);
+    case 'coda-cuffia': {
+      // gli effetti del canale (le manopole) anche su quello che ascolto in cuffia: la coda si rimette sul pattern della prova
+      if (LIVE || !ancorata?.pattern) return;
+      const r = applicaCoda(ancorata.pattern, m.coda ?? []);
+      if (r.errore) return;
+      rip.pattern = ancora(r.pattern, ancorata.zero ?? 0);
+      codaCuffia = [...(m.coda ?? [])];
+      return;
+    }
     case 'strisce-on': // l'interfaccia (o le impostazioni) accende e spegne la striscia viva: spenta non costa niente
       strisceOn = !!m.on;
       for (const l of livelli) l.strisciaCiclo = null;

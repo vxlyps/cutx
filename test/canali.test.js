@@ -448,16 +448,19 @@ test('S tenuto: cuffia sul NEXT finché lo tieni, rilasciato smette; la manopola
   assert.equal(s.premiS(5)[0].tipo, 'avviso');
 });
 
-test('due S tenuti: vince l\'ultimo; lasciare il primo non spegne il secondo; lasciare l\'ultimo spegne', () => {
+test('due S tenuti: si sentono insieme; lasciare il primo lascia il secondo; lasciare l\'ultimo spegne', () => {
   const s = new StatoCanali();
   s.impostaBrano(brano1);
   s.scegliAlt(2, 1);
   s.scegliAlt(3, 1);
   s.premiS(2);
-  assert.deepEqual(s.premiS(3).map((x) => x.tipo), ['cuffia'], 'la cuffia passa a CH4');
+  const due = s.premiS(3);
+  assert.deepEqual(due.map((x) => x.tipo), ['cuffia'], 'la cuffia aggiunge CH4');
+  assert.equal(due[0].insieme.length, 2, 'le due clip suonano insieme');
   assert.equal(s.cuffiaCh.ch, 3);
   assert.equal(s.luceOut(2), 'spenta');
-  assert.deepEqual(s.rilasciaS(2), [], 'lasciare il primo: la cuffia di CH4 resta');
+  const resta = s.rilasciaS(2);
+  assert.deepEqual([resta[0].tipo, resta[0].insieme.length], ['cuffia', 1], 'lasciare il primo: resta solo la cuffia di CH4');
   assert.equal(s.cuffiaCh.ch, 3);
   assert.deepEqual(s.rilasciaS(3).map((x) => x.tipo), ['cuffia-stop']);
   // il nano e il tasto a schermo sullo stesso CH sono due S diversi
@@ -856,8 +859,9 @@ test('nano ricollegato con S giù: spegne solo la cuffia dei suoi S, non quella 
   assert.deepEqual(s.lasciaTutteS(), [], 'il clic a schermo ha il suo rilascio');
   assert.equal(s.cuffiaCh.ch, 2);
   s.premiS(2, 'nano');
-  assert.deepEqual(s.lasciaTutteS().map((x) => x.tipo), ['cuffia-stop']);
+  assert.deepEqual(s.lasciaTutteS(), [], 'il tasto a schermo tiene la stessa clip: la cuffia continua');
   assert.deepEqual(s.sTenuti, ['schermo2'], 'resta solo il tasto a schermo');
+  assert.deepEqual(s.rilasciaS(2, 'schermo').map((x) => x.tipo), ['cuffia-stop']);
 });
 
 test('STOP breve: annulla anche le SCELTE armate di tutti i brani; PLAY dopo non fa niente e le luci non lampeggiano', () => {
