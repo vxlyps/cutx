@@ -1188,6 +1188,12 @@ async function provaCambio({ finestre, scrivi }) {
   await js('cutxProva.rilasciaS(3)');
   await aspetta(0.5);
   await js(`cutxProva.maniRiga(3, 'lpf', null)`);
+  // → CUE sulla card: il livello torna nel CUE con lo stesso nome e il live non cambia
+  const prima = await attivi();
+  const cardCue = await js(`(() => { const b = [...document.querySelectorAll('#livelli .key')].find((x) => x.textContent === '→ CUE'); if (!b) return false; b.click(); return true; })()`);
+  await aspetta(0.4);
+  const dopoCue = await attivi();
+  controlla('→ CUE sulla card: c\'è il tasto, il live non cambia e il CUE lo dice', !!cardCue && dopoCue.length === prima.length && (await js(`document.body.innerText.includes('copiato nel CUE')`)), JSON.stringify([cardCue, prima.length, dopoCue.length]));
   await js('cutxProva.fermaTutto()');
   return ok;
 }

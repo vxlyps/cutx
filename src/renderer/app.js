@@ -2252,6 +2252,12 @@ const pila = new Pila($('livelli'), $('jam'), {
   ondaGenerale: () => risolviTestiPubblico(preferenze).onda.acceso,
   ondaCambiata: () => mandaOndaNote(),
   apriNelSynth: (livello) => apriNelSynth(livello.codice, livello.nome, serata.origineDi(livello.provenienza, livello.nome) ?? cue.origineDi(livello.provenienza, livello.nome)),
+  // → CUE: il livello (testo e volume) torna nel CUE con lo stesso nome, senza toccare il live: si prova in cuffia e GO LIVE lo sostituisce
+  inCue: (l) => {
+    if (inTest || l.provenienza === 'controller') return;
+    cue.reinserisci({ nome: l.nome, codice: unisciCoda(l.codice, l.coda), volume: l.volume, muto: l.muto });
+    cue.avviso(it.synth.msg.inCueFatto.replace('{nome}', l.nome));
+  },
   togli: (id) => togliLivello(id),
   salvaLivello: (id) => live.manda({ tipo: 'salva-livello', livello: id }),
   pulisciCoda: (id) => pulisciCoda(id),

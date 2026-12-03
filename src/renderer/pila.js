@@ -183,6 +183,8 @@ export class Pila {
     const apriSynth = el('button', 'key piccolo', it.synth.msg.apri);
     apriSynth.title = it.synth.msg.apriTitolo;
     apriSynth.hidden = true;
+    const inCue = el('button', 'key piccolo', it.synth.msg.inCue);
+    inCue.title = it.synth.msg.inCueTitolo;
     const conto = el('span', 'conto');
     const volume = el('div', 'volume');
     volume.dataset.aiuto = 'livello-volume';
@@ -193,7 +195,7 @@ export class Pila {
     const togli = el('button', 'key piccolo', '×');
     togli.dataset.aiuto = 'livello-togli';
     togli.setAttribute('aria-label', 'Togli a fine ciclo');
-    testa.append(el('span', 'punto', '●'), nome, manopola, conteggio, provenienza, stato, el('div', 'spazio'), conto, apriSynth, volume, muto, togli);
+    testa.append(el('span', 'punto', '●'), nome, manopola, conteggio, provenienza, stato, el('div', 'spazio'), conto, inCue, apriSynth, volume, muto, togli);
     const barra = el('div', 'barra-arrivo');
     const pieno = el('div');
     barra.append(pieno);
@@ -213,7 +215,7 @@ export class Pila {
     const piede = el('div', 'lbl piede-carta');
     const errore = el('p', 'errore');
     art.append(testa, barra, codice, editor, coda, striscia.radice, piede, errore);
-    const c = { el: art, livello: l, apriSynth, nome, manopola, conteggio, provenienza, stato, conto, barra, pieno, codice, editorEl: editor, striscia, piede, errore, pienoVolume, muto, coda, codaTesto, righeCoda: [] };
+    const c = { el: art, livello: l, inCue, apriSynth, nome, manopola, conteggio, provenienza, stato, conto, barra, pieno, codice, editorEl: editor, striscia, piede, errore, pienoVolume, muto, coda, codaTesto, righeCoda: [] };
     pulisci.onclick = () => this.azioni.pulisciCoda?.(c.livello.id);
     striscia.radice.onclick = () => this.cambiaOnda(c); // batteria: onda ↔ note
 
@@ -240,6 +242,7 @@ export class Pila {
       if (e.detail === 0) this.azioni.togli(c.livello.id);
     };
     apriSynth.onclick = () => this.azioni.apriNelSynth?.(c.livello);
+    inCue.onclick = () => this.azioni.inCue?.(c.livello);
     // un clic sui tasti o sul volume della testata non apre né sceglie la card (si aprirebbe, e il tasto si sposterebbe sotto il mouse)
     art.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.key, .volume')) return;
