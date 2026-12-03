@@ -62,3 +62,10 @@ Il vecchio `colpi.cutx` viene riordinato da solo; la copia di prima è `colpi.cu
 
 ## NEW (tappa 3a)
 In fondo al LIVE il vecchio «+ jam» si chiama **NEW** e sta in CH8. Ci scrivi da zero; **R8** (o ⌘↵) lo fa entrare al prossimo ciclo, in fase con la frase da 4. Un errore non entra: avviso rosso e il live continua. R8 manda NEW solo se non hai armato una clip nel CH8 e non c'è un'attesa in corso (in quel caso R8 annulla, come sempre).
+
+## Ultime correzioni (3/12)
+- **«Entra tra N» conta sempre N cicli**, anche a live vuoto (prima a live vuoto entrava al ciclo dopo). L'uno rinasce dove entra la clip.
+- **Due S tenuti = due clip insieme in cuffia**; gli effetti delle manopole valgono anche in cuffia (sul canale dell'ultima clip tenuta).
+- **Tasto → CUE sulla card del LIVE**: copia il livello (con la sua coda) nel CUE con lo stesso nome. Lo provi in cuffia, GO LIVE lo sostituisce. Il live non cambia finché non lo mandi.
+- Il pallino verde / cerchio delle linguette del CUE è centrato sul titolo.
+- Per pulire gli effetti di un canale c'è già il tasto 7 della fila bassa (PULISCI CH): la manopola 1 (SWEEP) resta com'è.
