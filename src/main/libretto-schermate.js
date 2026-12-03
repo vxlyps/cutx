@@ -116,7 +116,11 @@ export async function schermate(c) {
   });
 
   // 10-11: la griglia dei canali, una riga ingrandita (CH3: fader finto non agganciato: la tacca dice dove portarlo)
-  await scatta('10-griglia', () => riquadro('10-griglia', '#canali-griglia'));
+  // V7: con il pannello chiuso («suono») il mixer è grande, con NEXT, GO, CUE e M; sotto, la fila delle manopole del canale in mano
+  const mixerEFila = `(() => { const a = document.querySelector('#canali-griglia')?.getBoundingClientRect(); const b = document.querySelector('#effetti-striscia')?.getBoundingClientRect(); if (!a) return null; const y1 = b && b.height > 2 ? b.bottom : a.bottom; return { x: a.x, y: a.y, width: a.width, height: y1 - a.y }; })()`;
+  await js(`document.getElementById('browser-linguetta').click()`);
+  await aspetta(1);
+  await scatta('10-griglia', () => riquadroEspr('10-griglia', mixerEFila, 4));
   await scatta('11-riga', async () => {
     await nano(2, 20); // il fader fisico del CH3 è lontano dal valore vero e non si è mai agganciato
     await aspetta(0.6);
@@ -151,10 +155,12 @@ export async function schermate(c) {
   await scatta('14-focus', async () => {
     await js(`cutxProva.controllerMidi.riceve([0x90, cutxProva.controllerMidi.tab.tasti[2], 127]); cutxProva.controllerMidi.riceve([0x90, cutxProva.controllerMidi.tab.tasti[2], 0])`);
     await aspetta(0.15);
-    const ok = await riquadro('14-focus', '#grande-nano');
     await aspetta(1.5);
+    const ok = await riquadroEspr('14-focus', mixerEFila, 4);
     return ok;
   });
+  await js(`document.getElementById('browser-linguetta').click()`); // di nuovo «compongo»: lo specchio sta nel pannello
+  await aspetta(0.8);
   await scatta('15-specchio-mani', async () => {
     await MIDI(0xb0, 16, 0x40 | 25); // SWEEP a sinistra
     await aspetta(1.2);
