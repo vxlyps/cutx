@@ -125,7 +125,11 @@ export class Cue {
       const b = $(`ling-${quale}`);
       const brano = this.slot[quale];
       const nome = brano ? B.testa(brano.modello).brano || brano.file?.replace(/\.cutx$/, '') || 'senza nome' : '–';
-      b.textContent = `${segno} ${nome}${brano?.sporco ? ' •' : ''}`;
+      // il segno è un pallino disegnato (CSS): verde pieno = suona nel live, cerchio vuoto = viene dopo. Il glifo resta nel testo ma non si vede.
+      const pallino = document.createElement('span');
+      pallino.className = `segno segno-${quale}`;
+      pallino.textContent = segno;
+      b.replaceChildren(pallino, document.createTextNode(` ${nome}${brano?.sporco ? ' •' : ''}`));
       b.classList.toggle('on', this.linguetta === quale);
       b.classList.toggle('vuota', !brano);
       b.title = quale === 'attivo' ? 'Il brano che suona (Tab alterna)' : 'Il brano che viene dopo (Tab alterna)';
@@ -718,7 +722,8 @@ export class Cue {
     const aperturaAttiva = !!this.cartaAttiva?.apertura;
     contenitore.append(this.cartaApertura());
     contenitore.append(this.cartaBeat());
-    if (m.preambolo.some((r) => r.trim())) contenitore.append(this.carta(-1));
+    // il preambolo che ha solo il tempo (setcpm) non si mostra: il BPM della canzone sta già nella testata e nel numero in alto
+    if (m.preambolo.some((r) => r.trim() && !/^\s*(setcpm|setcps)\s*\(/.test(r))) contenitore.append(this.carta(-1));
     // le clip sono raggruppate per tipo (bass, lead, arp…) con un piccolo titolo; quelle senza tipo in fondo. Se nessuna ha un tipo, niente titoli.
     for (const g of B.gruppiClip(m.sezioni, this.ordineCh)) {
       if (g.daAssegnare) {
