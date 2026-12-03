@@ -904,3 +904,14 @@ test('il drop in arrivo: NEXT lo mostra, R dice ORA e lo anticipa; con un\'altra
   assert.equal(s.azioneR(0), 'GO');
   assert.deepEqual(s.premiR(0).map((e) => [e.tipo, e.auto ?? false]), [['annulla', true], ['go', false]]);
 });
+
+test('S su un canale dove suona già altro (di un\'altra canzone), senza manopola: si ascolta la prima clip del canale', () => {
+  const st = new StatoCanali();
+  st.impostaBrano(brano1);
+  const bass = chDelTipo(st.config, 'bass');
+  st.sincronizza([{ nome: 'vecchia', provenienza: 'altra §1', ch: bass, da: 0, a: null }], 4);
+  const e = st.premiS(bass);
+  assert.equal(e[0].tipo, 'cuffia');
+  assert.equal(e[0].alt.id, st.alternative(bass)[0].id, 'la prima in ordine');
+  assert.equal(st.scelta(bass), null, 'ascoltare non sceglie niente');
+});
